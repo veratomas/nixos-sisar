@@ -62,6 +62,7 @@ in
           proxy_request_buffering off;
           proxy_read_timeout 600s;
           proxy_send_timeout 600s;
+          proxy_set_header X-Real-IP $remote_addr;
         '';
       };
 

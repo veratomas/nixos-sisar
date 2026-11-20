@@ -16,6 +16,7 @@
     ../../modules/sisar-master.nix
     ../../modules/nginx.nix
     ../../modules/isat.nix
+    ../../modules/isat-publico.nix
 
     # Único host con entorno gráfico: se usa como terminal de trabajo.
     ../../modules/plasma6.nix

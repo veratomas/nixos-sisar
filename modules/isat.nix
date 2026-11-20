@@ -56,6 +56,24 @@
     # porque están abiertos al resto (r-x en carpetas, r-- en archivos).
     resultsDir = "/srv/sisar/results";
 
+    # --- Telegram (agregado 2026-11-20) ---------------------------------
+    # Enciende «Entrar con Telegram» y el canje de códigos del bot. El archivo
+    # es el mismo que lee el servidor de SISAR; ISAT usa la clave `telegram`.
+    # El bot tiene que usar ese mismo valor como ISAT_TOKEN.
+    telegram = {
+      tokensFile = "/etc/sisar/interface-tokens.toml";
+      botName = "@SISAR_CEDIAC_bot";
+    };
+
+    # Dirección con la que el bot arma los enlaces al visualizador. Por ahora
+    # la LAN; cuando se encienda Funnel, cambiar por
+    # https://sisar-server.tail7bbeb7.ts.net:10000
+    publicUrl = "http://192.168.0.241";
+
+    # nginx pisa X-Real-IP con $remote_addr (modules/nginx.nix): ISAT puede confiar en esa
+    # cabecera. Van juntos; no activar uno sin el otro.
+    confiarXRealIp = true;
+
     # Sin adminPasswordFile a propósito: el servidor genera una contraseña
     # aleatoria en el primer arranque (la base arranca vacía) y la escribe en
     # el journal. Para leerla, una vez aplicado esto:
