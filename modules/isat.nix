@@ -63,6 +63,10 @@
     telegram = {
       tokensFile = "/etc/sisar/interface-tokens.toml";
       botName = "@SISAR_CEDIAC_bot";
+      # El Telegram ES la cuenta (2026-11-20): quien ya usó el bot entra con «Entrar con
+      # Telegram» y la página le crea la cuenta sola, con su rango y sus análisis de SISAR.
+      altaAutomatica = true;
+      asignarAlDueno = true;
     };
 
     # Dirección con la que el bot arma los enlaces al visualizador. Por ahora
