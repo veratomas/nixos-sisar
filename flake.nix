@@ -209,7 +209,7 @@
           meta = {
             nixpkgs = pkgs;
             specialArgs = {
-              inherit inputs deployKeys;
+              inherit inputs deployKeys adminKeys;
             };
           };
 
