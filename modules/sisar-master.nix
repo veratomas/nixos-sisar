@@ -21,6 +21,7 @@ in
   imports = [
     inputs.sisar.nixosModules.server
     inputs.sisar.nixosModules.images
+    inputs.sisar.nixosModules.tui
   ];
 
   services.sisar.server = {
@@ -28,6 +29,26 @@ in
 
     centralRoot = lib.mkDefault cluster.centralRoot;
     userTiers = lib.mkDefault cluster.userTiers;
+  };
+
+  # La consola de administración. Los hosts y sus unidades salen de nodes.nix
+  # y de sisar-cluster.nix, los mismos que usa la regla de polkit
+  # (sisar-admins.nix): lo que la consola ofrece reiniciar es lo que polkit
+  # permite.
+  services.sisar.tui = {
+    enable = true;
+    package = lib.mkDefault inputs.sisar.packages.x86_64-linux.sisar-tui;
+    inherit (cluster) centralRoot;
+    hosts =
+      let
+        nodes = import ../nodes.nix;
+      in
+      map (name: { inherit name; units = cluster.adminUnits.server; }) (builtins.attrNames nodes.server)
+      ++ map (name: {
+        inherit name;
+        compute = true;
+        units = cluster.adminUnits.compute;
+      }) (builtins.attrNames nodes.compute);
   };
 
   # El registry y el build de las seis imágenes, una vez por commit de sisar.

@@ -14,6 +14,7 @@
     ../../modules/nextcloud.nix
     ../../modules/postgresql-server.nix
     ../../modules/sisar-master.nix
+    ../../modules/sisar-bot.nix
     ../../modules/nginx.nix
     ../../modules/isat.nix
     ../../modules/isat-publico.nix

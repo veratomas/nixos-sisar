@@ -14,6 +14,7 @@
     ./ssh.nix
     ./admins.nix
     ./users.nix
+    ./sisar-admins.nix
     ./locale.nix
     ./docker.nix
     ./postgresql-client.nix

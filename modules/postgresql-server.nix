@@ -7,6 +7,7 @@
   config,
   pkgs,
   lib,
+  adminKeys,
   ...
 }:
 let
@@ -54,14 +55,26 @@ in
     #
     # `scram-sha-256` desde la LAN: contraseña obligatoria, hasheada. Sólo el
     # rol `sisar` sobre la base `sisar`; no se expone `postgres` por red.
+    #
+    # La primera línea es la de sisar-tui: cada administrador (sisar-admins)
+    # entra a la base `sisar` como el rol `sisar` con su propia cuenta, por el
+    # mapa de abajo, y su nombre queda en admin_actions. Va antes que la línea
+    # general porque pg_hba usa la primera que coincide.
     authentication = lib.mkOverride 10 ''
       #type  database  DBuser  origen          auth-method
+      local  sisar     sisar                   peer map=sisar-admins
       local  all       all                     peer
       host   all       all     127.0.0.1/32    scram-sha-256
       host   all       all     ::1/128         scram-sha-256
       host   sisar     sisar   ${lanCidr}      scram-sha-256
     '';
   };
+
+  # Cuenta del sistema → rol `sisar`, para la línea `map=sisar-admins`.
+  # Los mismos administradores que modules/sisar-admins.nix.
+  services.postgresql.identMap = lib.concatMapStrings (u: "sisar-admins ${u} sisar\n") (
+    [ "sisar" ] ++ builtins.attrNames adminKeys
+  );
 
   # ── Esperar la IP de la LAN antes de arrancar ──────────────────────────────
   #

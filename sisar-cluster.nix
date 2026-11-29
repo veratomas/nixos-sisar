@@ -26,6 +26,32 @@
   # 127.0.0.2, y la referencia tiene que ser el mismo string en todos lados.
   registry = "${(import ./nodes.nix).server.sisar-server}:5000";
 
+  # Lo que vigila y puede reiniciar la consola de administración (sisar-tui),
+  # por rol de host. Una sola lista para las dos puntas: modules/sisar-master.nix
+  # arma con ella los hosts de la consola, y modules/sisar-admins.nix la regla
+  # de polkit que deja a sisar-admins hacer `systemctl restart` SÓLO de las
+  # unidades con `restart = "systemctl"`. sisar-scheduler se reinicia por la
+  # base (drena y sale), no por systemctl.
+  #
+  # postgresql y nfs-server quedan sin reinicio a propósito: reiniciarlos desde
+  # una consola deja colgados a todos los nodos.
+  adminUnits = {
+    server = [
+      { name = "sisar-server"; restart = "systemctl"; }
+      { name = "postgresql"; }
+      { name = "nginx"; restart = "systemctl"; }
+      { name = "nfs-server"; }
+      { name = "docker-registry"; }
+      { name = "sisar-images-build"; restart = "systemctl"; }
+      { name = "sisar-bot"; restart = "systemctl"; }
+    ];
+    compute = [
+      { name = "sisar-scheduler"; restart = "scheduler"; }
+      { name = "docker"; restart = "systemctl"; }
+      { name = "sisar-images-pull"; restart = "systemctl"; }
+    ];
+  };
+
   # Límites por tier de usuario. El servidor los aplica al aceptar el job; el
   # scheduler usa max_concurrent_jobs al despachar. TIENEN que coincidir, y por
   # eso se declaran una sola vez. `workflows` es qué técnicas puede pedir cada

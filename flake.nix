@@ -88,6 +88,18 @@
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN29w53IjJVwhY7BG9tkoZEYb9DEGc/812dxYJ2kJcvz veratomas.sf@gmail.com"
       ];
 
+      # Los administradores con cuenta propia (además de `sisar`) y sus claves
+      # SSH, autorizadas en su cuenta en los seis hosts (modules/sisar-admins.nix).
+      # La consola sisar-tui corre en sisar-server y consulta los nodos por SSH
+      # con la cuenta de quien la usa: la clave que hace falta es la que esa
+      # persona tiene EN sisar-server (~/.ssh/id_ed25519.pub), o la de un agente
+      # reenviado. tvera usa la misma que despliega.
+      adminKeys = {
+        tvera = deployKeys;
+        # Pendiente (sesión 20): la clave de bpalazzo en sisar-server.
+        bpalazzo = [ ];
+      };
+
       # Fuente única de la lista de hosts, compartida con modules/hosts-lan.nix
       # y modules/storage-nodes.nix. Agregar un nodo es una línea en nodes.nix.
       nodes = import ./nodes.nix;
@@ -104,7 +116,7 @@
         nixpkgs.lib.nixosSystem {
           inherit pkgs system;
           specialArgs = {
-            inherit inputs deployKeys;
+            inherit inputs deployKeys adminKeys;
           };
           modules = hostModules hostName;
         };
