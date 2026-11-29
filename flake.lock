@@ -228,11 +228,11 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1795185787,
-        "narHash": "sha256-bdNjELZYYZ4Bj7BmqpJGJuJFHzNiAJDoudDxtyIxC9k=",
+        "lastModified": 1795912490,
+        "narHash": "sha256-elk/FX7EOLSx7F/ta3lFdAzCYANlKPGNQtoXfkg1q7U=",
         "ref": "0.4.1",
-        "rev": "d4c10a6758f3d64f51c0e266692716fac51283f9",
-        "revCount": 187,
+        "rev": "d8d1f6392237ad53ca52fefbfbb3168fd88bbe64",
+        "revCount": 199,
         "type": "git",
         "url": "ssh://git@github.com/veratomas/sisar"
       },
