@@ -1,0 +1,180 @@
+[1mdiff --git a/flake.lock b/flake.lock[m
+[1mindex 7534678..c72bafc 100644[m
+[1m--- a/flake.lock[m
+[1m+++ b/flake.lock[m
+[36m@@ -228,11 +228,11 @@[m
+         "rust-overlay": "rust-overlay_2"[m
+       },[m
+       "locked": {[m
+[31m-        "lastModified": 1795110625,[m
+[31m-        "narHash": "sha256-UhnYd/T9WBa0UJt9+lbz6qLDmPpHNOt6qBsXjHn0xIk=",[m
+[32m+[m[32m        "lastModified": 1795185787,[m
+[32m+[m[32m        "narHash": "sha256-bdNjELZYYZ4Bj7BmqpJGJuJFHzNiAJDoudDxtyIxC9k=",[m
+         "ref": "0.4.1",[m
+[31m-        "rev": "c434b24c299bdce66b72d16fae8734da7acac862",[m
+[31m-        "revCount": 181,[m
+[32m+[m[32m        "rev": "d4c10a6758f3d64f51c0e266692716fac51283f9",[m
+[32m+[m[32m        "revCount": 187,[m
+         "type": "git",[m
+         "url": "ssh://git@github.com/veratomas/sisar"[m
+       },[m
+[1mdiff --git a/hosts/sisar-server/default.nix b/hosts/sisar-server/default.nix[m
+[1mindex 95f892d..38584bd 100644[m
+[1m--- a/hosts/sisar-server/default.nix[m
+[1m+++ b/hosts/sisar-server/default.nix[m
+[36m@@ -16,6 +16,7 @@[m
+     ../../modules/sisar-master.nix[m
+     ../../modules/nginx.nix[m
+     ../../modules/isat.nix[m
+[32m+[m[32m    ../../modules/isat-publico.nix[m
+ [m
+     # Único host con entorno gráfico: se usa como terminal de trabajo.[m
+     ../../modules/plasma6.nix[m
+[1mdiff --git a/modules/isat-publico.nix b/modules/isat-publico.nix[m
+[1mnew file mode 100644[m
+[1mindex 0000000..57482ed[m
+[1m--- /dev/null[m
+[1m+++ b/modules/isat-publico.nix[m
+[36m@@ -0,0 +1,114 @@[m
+[32m+[m[32m# modules/isat-publico.nix[m
+[32m+[m[32m#[m
+[32m+[m[32m# La puerta pública de ISAT, lista pero APAGADA: es un sitio de nginx que sólo[m
+[32m+[m[32m# escucha en 127.0.0.1:18081 y no abre nada en el firewall. Si nadie le apunta,[m
+[32m+[m[32m# no lo ve nadie. Lo publica Tailscale Funnel (ver ~/funnel-isat.sh), en el[m
+[32m+[m[32m# mismo estilo que la mini app del bot (modules/nginx.nix, puerto 8443).[m
+[32m+[m[32m#[m
+[32m+[m[32m# Es una copia ENDURECIDA del sitio de adentro (sisar.com.ar, en la LAN y la[m
+[32m+[m[32m# tailnet), que sigue igual:[m
+[32m+[m[32m#   - /panel y /api/admin/ no existen desde afuera: la administración se hace[m
+[32m+[m[32m#     entrando por la LAN o por Tailscale, nunca por la dirección pública.[m
+[32m+[m[32m#   - /api/login admite pocos intentos por minuto y por dirección (además del[m
+[32m+[m[32m#     freno por cuenta que ya trae ISAT), y la API entera tiene un tope contra[m
+[32m+[m[32m#     inundaciones.[m
+[32m+[m[32m#   - Encabezados de seguridad en las páginas, que nginx servía sin ninguno, y[m
+[32m+[m[32m#     HSTS cuando la conexión original era HTTPS.[m
+[32m+[m[32m#   - La dirección del cliente sale de X-Forwarded-For: Funnel llega desde[m
+[32m+[m[32m#     127.0.0.1, y sin esto el tope por dirección sería uno solo para todo[m
+[32m+[m[32m#     internet.[m
+[32m+[m[32m#[m
+[32m+[m[32m# `/interno/…` (la ruta del bot) tampoco se pasa: nginx sólo reenvía /api/.[m
+[32m+[m[32m{ lib, ... }:[m
+[32m+[m[32mlet[m
+[32m+[m[32m  puerto = 18081;[m
+[32m+[m
+[32m+[m[32m  # Encabezados de seguridad. nginx no hereda los `add_header` del servidor en[m
+[32m+[m[32m  # una ubicación que define los suyos, así que la ubicación «/» (que además[m
+[32m+[m[32m  # pide revalidar) los repite.[m
+[32m+[m[32m  seguridad = ''[m
+[32m+[m[32m    add_header X-Content-Type-Options "nosniff" always;[m
+[32m+[m[32m    add_header X-Frame-Options "SAMEORIGIN" always;[m
+[32m+[m[32m    add_header Referrer-Policy "strict-origin-when-cross-origin" always;[m
+[32m+[m[32m    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;[m
+[32m+[m[32m    add_header Strict-Transport-Security $isat_hsts always;[m
+[32m+[m[32m  '';[m
+[32m+[m
+[32m+[m[32m  # Las páginas, hojas de estilo y scripts se revalidan siempre (con ETag[m
+[32m+[m[32m  # responde 304 si no cambiaron). Sin esto nginx no manda Cache-Control y el[m
+[32m+[m[32m  # navegador reutiliza su copia un buen rato: tras cada despliegue los[m
+[32m+[m[32m  # usuarios veían la página vieja. Va sólo en «/»: la API trae el suyo[m
+[32m+[m[32m  # (los tiles se cachean) y no hay que pisárselo.[m
+[32m+[m[32m  revalidar = ''[m
+[32m+[m[32m    add_header Cache-Control "no-cache" always;[m
+[32m+[m[32m  '';[m
+[32m+[m[32m  backend = "http://127.0.0.1:8081";[m
+[32m+[m[32m  webRoot = "/var/www/sisar/frontend";[m
+[32m+[m[32min[m
+[32m+[m[32m{[m
+[32m+[m[32m  services.nginx = {[m
+[32m+[m[32m    # No anunciar la versión de nginx en cada respuesta.[m
+[32m+[m[32m    serverTokens = lib.mkDefault false;[m
+[32m+[m
+[32m+[m[32m    appendHttpConfig = ''[m
+[32m+[m[32m      limit_req_zone $binary_remote_addr zone=isat_login:10m rate=6r/m;[m
+[32m+[m[32m      limit_req_zone $binary_remote_addr zone=isat_api:10m rate=100r/s;[m
+[32m+[m[32m      limit_req_status 429;[m
+[32m+[m
+[32m+[m[32m      # HSTS sólo si el cliente llegó por HTTPS (lo dice el proxy de Funnel).[m
+[32m+[m[32m      map $http_x_forwarded_proto $isat_hsts {[m
+[32m+[m[32m        default "";[m
+[32m+[m[32m        https "max-age=31536000";[m
+[32m+[m[32m      }[m
+[32m+[m[32m    '';[m
+[32m+[m
+[32m+[m[32m    virtualHosts."sisar-publico" = {[m
+[32m+[m[32m      listen = [[m
+[32m+[m[32m        {[m
+[32m+[m[32m          addr = "127.0.0.1";[m
+[32m+[m[32m          port = puerto;[m
+[32m+[m[32m        }[m
+[32m+[m[32m      ];[m
+[32m+[m[32m      root = webRoot;[m
+[32m+[m[32m      locations."/" = {[m
+[32m+[m[32m        index = "index.html";[m
+[32m+[m[32m        extraConfig = seguridad + revalidar;[m
+[32m+[m[32m      };[m
+[32m+[m
+[32m+[m[32m      extraConfig = ''[m
+[32m+[m[32m        set_real_ip_from 127.0.0.1;[m
+[32m+[m[32m        real_ip_header X-Forwarded-For;[m
+[32m+[m[32m        real_ip_recursive on;[m
+[32m+[m
+[32m+[m[32m        # Igual que el sitio de adentro: las subidas llegan a 500 MB.[m
+[32m+[m[32m        client_max_body_size 500m;[m
+[32m+[m
+[32m+[m[32m        autoindex off;[m
+[32m+[m[32m      '' + seguridad;[m
+[32m+[m
+[32m+[m[32m      # Lo que desde afuera no existe.[m
+[32m+[m[32m      locations."^~ /api/admin/".return = "404";[m
+[32m+[m[32m      locations."^~ /panel".return = "404";[m
+[32m+[m
+[32m+[m[32m      locations."= /api/login" = {[m
+[32m+[m[32m        proxyPass = backend;[m
+[32m+[m[32m        extraConfig = ''[m
+[32m+[m[32m          limit_req zone=isat_login burst=4 nodelay;[m
+[32m+[m[32m        '';[m
+[32m+[m[32m      };[m
+[32m+[m
+[32m+[m[32m      locations."/api/" = {[m
+[32m+[m[32m        proxyPass = backend;[m
+[32m+[m[32m        extraConfig = ''[m
+[32m+[m[32m          limit_req zone=isat_api burst=300 nodelay;[m
+[32m+[m[32m          proxy_request_buffering off;[m
+[32m+[m[32m          proxy_read_timeout 600s;[m
+[32m+[m[32m          proxy_send_timeout 600s;[m
+[32m+[m[32m        '';[m
+[32m+[m[32m      };[m
+[32m+[m[32m    };[m
+[32m+[m[32m  };[m
+[32m+[m
+[32m+[m[32m  # El sitio de adentro (modules/nginx.nix): mismo motivo, sin los encabezados.[m
+[32m+[m[32m  services.nginx.virtualHosts."sisar.com.ar".locations."/".extraConfig = revalidar;[m
+[32m+[m[32m}[m
+[1mdiff --git a/modules/isat.nix b/modules/isat.nix[m
+[1mindex d594322..664a514 100644[m
+[1m--- a/modules/isat.nix[m
+[1m+++ b/modules/isat.nix[m
+[36m@@ -56,6 +56,23 @@[m
+     # porque están abiertos al resto (r-x en carpetas, r-- en archivos).[m
+     resultsDir = "/srv/sisar/results";[m
+ [m
+[32m+[m[32m    # --- Telegram (agregado 2026-11-20) ---------------------------------[m
+[32m+[m[32m    # Enciende «Entrar con Telegram» y el canje de códigos del bot. El archivo[m
+[32m+[m[32m    # es el mismo que lee el servidor de SISAR; ISAT usa la clave `telegram`.[m
+[32m+[m[32m    # El bot tiene que usar ese mismo valor como ISAT_TOKEN.[m
+[32m+[m[32m    telegram = {[m
+[32m+[m[32m      tokensFile = "/etc/sisar/interface-tokens.toml";[m
+[32m+[m[32m      botName = "@SISAR_CEDIAC_bot";[m
+[32m+[m[32m    };[m
+[32m+[m
+[32m+[m[32m    # Dirección con la que el bot arma los enlaces al visualizador. Por ahora[m
+[32m+[m[32m    # la LAN; cuando se encienda Funnel, cambiar por[m
+[32m+[m[32m    # https://sisar-server.tail7bbeb7.ts.net:10000[m
+[32m+[m[32m    publicUrl = "http://192.168.0.241";[m
+[32m+[m
+[32m+[m[32m    # confiarXRealIp queda apagado (por defecto) hasta que nginx pise[m
+[32m+[m[32m    # X-Real-IP con $remote_addr: ver docs/plan-migracion/telegram-login.md.[m
+[32m+[m
+     # Sin adminPasswordFile a propósito: el servidor genera una contraseña[m
+     # aleatoria en el primer arranque (la base arranca vacía) y la escribe en[m
+     # el journal. Para leerla, una vez aplicado esto:[m
