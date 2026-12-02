@@ -43,6 +43,7 @@ let
     add_header Cache-Control "no-cache" always;
   '';
   backend = "http://127.0.0.1:8081";
+  uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
   webRoot = "/var/www/sisar/frontend";
 in
 {
@@ -85,6 +86,22 @@ in
 
         autoindex off;
       '' + seguridad;
+
+      # Los KMZ de SISAR (sesión 24): /kmz/<job>/<token>/<archivo>.kmz sale de
+      # results/kmz/<token>/ de ese job y de ningún otro lado. El token es al
+      # azar (job_spec.toml `[share]`), así que el enlace no se adivina por el
+      # id; borrar el job borra los archivos. Se descarga, no se abre.
+      # sisar-server arma esa raíz con `services.sisar.server.kmzBaseUrl`.
+      # Entre comillas: las llaves de {8} abrirían un bloque de nginx.
+      locations."~ \"^/kmz/(${uuid})/(${uuid})/([A-Za-z0-9_.-]+\\.kmz)$\"" = {
+        alias = "/srv/sisar/results/$1/results/kmz/$2/$3";
+        extraConfig = ''
+          types { }
+          default_type application/vnd.google-earth.kmz;
+          add_header Content-Disposition "attachment" always;
+          add_header Cache-Control "no-cache" always;
+        '' + seguridad;
+      };
 
       # Lo que desde afuera no existe.
       locations."^~ /api/admin/".return = "404";
