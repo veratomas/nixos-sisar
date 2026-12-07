@@ -7,7 +7,10 @@
 # miembro de sisar-admins desde sisar-tui (regla en sisar-admins.nix).
 #
 # Sigue corriendo lo mismo: `python3 main.py` en el working tree del bot, con el
-# python del sistema (python.nix) y el log en bot/bot.log.
+# python del sistema (python.nix). La salida va al journal, así
+# `systemctl status sisar-bot` muestra las últimas líneas y `journalctl -u
+# sisar-bot` el resto; PYTHONUNBUFFERED hace que los print lleguen al momento.
+# Hasta 2026-12-07 iba a bot/bot.log, que queda como archivo viejo.
 #
 # AL DESPLEGAR, PRIMERO pará la unidad transitoria:
 #
@@ -37,8 +40,7 @@ in
       WorkingDirectory = botDir;
       ExecStartPre = "${pkgs.bash}/bin/bash -c '! ${pkgs.procps}/bin/pgrep -u sisar -f \"python3 main.py$\"'";
       ExecStart = "/run/current-system/sw/bin/python3 main.py";
-      StandardOutput = "append:${botDir}/bot.log";
-      StandardError = "append:${botDir}/bot.log";
+      Environment = "PYTHONUNBUFFERED=1";
       Restart = "on-failure";
       RestartSec = 10;
     };
