@@ -47,6 +47,21 @@ let
     add_header Cache-Control "no-cache" always;
   '';
   backend = "http://127.0.0.1:8081";
+
+  # Lo que ISAT tiene que recibir en TODO pedido a la API, también en
+  # /api/login (que tiene su propia ubicación por el freno de intentos):
+  #   - Host: ISAT compara el Origin del navegador con el Host para cortar
+  #     pedidos de otro sitio (CSRF). cloudflared reenvía el Host público tal
+  #     cual (sisar.com.ar, sin puerto), así Origin y Host coinciden. Sin esto
+  #     ISAT ve Host=127.0.0.1:8081 y da 403 «petición de otro origen».
+  #   - La dirección REAL del cliente (real_ip ya la sacó de CF-Connecting-IP).
+  #     Se pisa, no se agrega: lo que el cliente escriba en estos encabezados no
+  #     tiene que llegar a ISAT (freno de intentos por dirección).
+  cabecerasBackend = ''
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Real-IP $remote_addr;
+  '';
   uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
   webRoot = "/var/www/sisar/frontend";
 in
@@ -125,27 +140,17 @@ in
         proxyPass = backend;
         extraConfig = ''
           limit_req zone=isat_login burst=4 nodelay;
-        '';
+        '' + cabecerasBackend;
       };
 
       locations."/api/" = {
         proxyPass = backend;
         extraConfig = ''
           limit_req zone=isat_api burst=300 nodelay;
-          # ISAT compara el Origin del navegador con el Host para cortar pedidos de otro
-          # sitio (CSRF). cloudflared reenvía el Host público tal cual
-          # (sisar.com.ar, sin puerto), así Origin y Host coinciden. Sin esto
-          # ISAT ve Host=127.0.0.1:8081 y da 403.
-          proxy_set_header Host $host;
-          # La dirección REAL del cliente (real_ip ya la sacó de CF-Connecting-IP).
-          # Se pisa, no se agrega: lo que el cliente escriba en estos
-          # encabezados no tiene que llegar a ISAT (freno de intentos por dirección).
-          proxy_set_header X-Forwarded-For $remote_addr;
-          proxy_set_header X-Real-IP $remote_addr;
           proxy_request_buffering off;
           proxy_read_timeout 600s;
           proxy_send_timeout 600s;
-        '';
+        '' + cabecerasBackend;
       };
     };
   };
