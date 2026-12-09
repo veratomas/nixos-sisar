@@ -12,9 +12,10 @@
 # tailnet), que sigue igual:
 #   - /panel y /api/admin/ no existen desde afuera: la administración se hace
 #     entrando por la LAN o por Tailscale, nunca por la dirección pública.
-#   - /api/login admite pocos intentos por minuto y por dirección (además del
-#     freno por cuenta que ya trae ISAT), y la API entera tiene un tope contra
-#     inundaciones.
+#   - Los POST de ingreso (/api/auth/: pedir un ingreso por Telegram, pegar
+#     un token del bot) admiten pocos intentos por minuto y por dirección; la
+#     API entera tiene un tope contra inundaciones. La llave maestra
+#     (/api/auth/llave) no existe desde afuera.
 #   - Encabezados de seguridad en las páginas, que nginx servía sin ninguno, y
 #     HSTS cuando la conexión original era HTTPS.
 #   - La dirección del cliente sale de CF-Connecting-IP, que pone Cloudflare:
@@ -49,7 +50,7 @@ let
   backend = "http://127.0.0.1:8081";
 
   # Lo que ISAT tiene que recibir en TODO pedido a la API, también en
-  # /api/login (que tiene su propia ubicación por el freno de intentos):
+  # /api/auth/ (que tiene su propia ubicación por el freno de intentos):
   #   - Host: ISAT compara el Origin del navegador con el Host para cortar
   #     pedidos de otro sitio (CSRF). cloudflared reenvía el Host público tal
   #     cual (sisar.com.ar, sin puerto), así Origin y Host coinciden. Sin esto
@@ -71,7 +72,15 @@ in
     serverTokens = lib.mkDefault false;
 
     appendHttpConfig = ''
-      limit_req_zone $binary_remote_addr zone=isat_login:10m rate=6r/m;
+      # Sólo los POST cuentan para el freno de ingreso: mientras espera la
+      # confirmación en Telegram, la página consulta GET /api/auth/telegram/status
+      # cada pocos segundos, y eso no tiene que gastar intentos. Clave vacía =
+      # sin límite.
+      map $request_method $isat_ingreso_clave {
+        POST $binary_remote_addr;
+        default "";
+      }
+      limit_req_zone $isat_ingreso_clave zone=isat_login:10m rate=6r/m;
       limit_req_zone $binary_remote_addr zone=isat_api:10m rate=100r/s;
       limit_req_status 429;
 
@@ -135,8 +144,13 @@ in
       # Lo que desde afuera no existe.
       locations."^~ /api/admin/".return = "404";
       locations."^~ /panel".return = "404";
+      # En producción ISAT ni la habilita (se niega a arrancar con
+      # ISAT_LLAVE_MAESTRA); acá se cierra igual.
+      locations."^~ /api/auth/llave".return = "404";
 
-      locations."= /api/login" = {
+      # El ingreso: sólo Telegram (ISAT ya no tiene /api/login con contraseña).
+      # Sin el tope general de la API: el de ingreso alcanza.
+      locations."^~ /api/auth/" = {
         proxyPass = backend;
         extraConfig = ''
           limit_req zone=isat_login burst=4 nodelay;
