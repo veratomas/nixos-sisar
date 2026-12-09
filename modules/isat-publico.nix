@@ -118,6 +118,16 @@ in
         proxyPass = backend;
         extraConfig = ''
           limit_req zone=isat_api burst=300 nodelay;
+          # ISAT compara el Origin del navegador con el Host para cortar pedidos de otro
+          # sitio (CSRF). El Funnel entra por https://sisar-server.<tailnet>.ts.net:10000,
+          # y $host no trae el puerto: se agrega a mano (si el Funnel cambia de puerto,
+          # cambiar acá también). Sin esto ISAT ve Host=127.0.0.1:8081 y da 403.
+          proxy_set_header Host $host:10000;
+          # La dirección REAL del cliente (set_real_ip_from ya la sacó de lo que manda el
+          # Funnel). Se pisa, no se agrega: lo que el cliente escriba en estos
+          # encabezados no tiene que llegar a ISAT (freno de intentos por dirección).
+          proxy_set_header X-Forwarded-For $remote_addr;
+          proxy_set_header X-Real-IP $remote_addr;
           proxy_request_buffering off;
           proxy_read_timeout 600s;
           proxy_send_timeout 600s;

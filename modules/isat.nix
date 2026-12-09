@@ -63,9 +63,8 @@
     telegram = {
       tokensFile = "/etc/sisar/interface-tokens.toml";
       botName = "@SISAR_CEDIAC_bot";
-      # El Telegram ES la cuenta (2026-11-20): quien ya usó el bot entra con «Entrar con
-      # Telegram» y la página le crea la cuenta sola, con su rango y sus análisis de SISAR.
-      altaAutomatica = true;
+      # Quien ya usó el bot y está autorizado entra con «Entrar con Telegram»; el alta la hace
+      # el equipo desde el panel (ya no hay alta automática).
       asignarAlDueno = true;
     };
 
@@ -76,7 +75,10 @@
 
     # nginx pisa X-Real-IP con $remote_addr (modules/nginx.nix): ISAT puede confiar en esa
     # cabecera. Van juntos; no activar uno sin el otro.
-    confiarXRealIp = true;
+    proxiesConfianza = [ "127.0.0.1" ];
+
+    # Sin HTTPS todavía: la cookie no puede ser Secure.
+    cookieSegura = false;
 
     # Sin adminPasswordFile a propósito: el servidor genera una contraseña
     # aleatoria en el primer arranque (la base arranca vacía) y la escribe en
