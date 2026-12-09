@@ -1,2 +1,11 @@
 .claude/
 CLAUDE.md
+
+# Salida de nixos-rebuild build / nix build.
+result
+result-*
+
+# Copias de respaldo a mano: la historia de git ya las guarda.
+*.bak*
+*.save
+*~
