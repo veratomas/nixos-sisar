@@ -42,7 +42,7 @@
 { lib, pkgs, ... }:
 let
   # UUID del túnel (`cloudflared tunnel create sisar`). null = apagado.
-  tunnelId = null;
+  tunnelId = "7bdb2048-9b2d-4b18-b595-c19a88248131";
 in
 {
   # El CLI, para los pasos de arriba y para `cloudflared tunnel info sisar`.
