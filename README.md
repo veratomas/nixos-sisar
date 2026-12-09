@@ -12,30 +12,19 @@
 | `sisar5`    | Cliente NFS (headless)           |
 
 Todos comparten `modules/base.nix` (Rust, Python, PostgreSQL/Docker, SSH,
-usuarios, consola, Tailscale). `sisar-server` suma `nfs-server.nix`, `plasma6.nix`
-y `rustdesk.nix`; los demás, `nfs-client.nix`.
+usuarios, consola, Tailscale). `sisar-server` suma `nfs-server.nix` y
+`plasma6.nix`; los demás, `nfs-client.nix`.
 
 ## Escritorio en `sisar-server`
 
 `sisar-server` es el único host con entorno gráfico, para usarlo como terminal de
 trabajo: KDE Plasma 6 sobre SDDM, con sesión Wayland (por defecto) y X11
-disponible en el selector del login. Incluye Konsole, Kitty y RustDesk.
+disponible en el selector del login. Incluye Konsole y Kitty.
 
 Los otros cinco siguen headless: `modules/console.nix` deja X, SDDM, Plasma y
 el audio en `lib.mkDefault false`, y `plasma6.nix` — importado sólo desde
 `hosts/sisar-server/default.nix` — los sobrescribe. El `mkDefault` es lo que evita
 el error de definiciones en conflicto sin recurrir a `lib.mkForce`.
-
-**RustDesk y Wayland.** La captura de pantalla bajo Wayland pasa por los
-portales XDG y PipeWire, y RustDesk todavía tiene fricciones ahí. Si la sesión
-remota se ve en negro o no toma el teclado, elegí **Plasma (X11)** en SDDM: por
-eso `services.xserver.enable = true` en `plasma6.nix`.
-
-Para conectarse dentro de la LAN sin pasar por los servidores públicos de
-RustDesk, hay que activarlo a mano en la app:
-*Configuración → Seguridad → Habilitar acceso directo por IP*, más una
-contraseña permanente. `modules/rustdesk.nix` ya abre 21115–21119/TCP y
-21116/UDP.
 
 Dos advertencias sobre poner escritorio en el servidor NFS: el cierre de
 sesión, un reinicio por actualización de drivers o un cuelgue de la sesión
@@ -168,7 +157,7 @@ Recomendación: pasar a claves y luego poner
 ## Qué se eliminó respecto de la config original
 
 Todo esto sigue fuera de los cinco clientes; en `sisar-server` volvieron Plasma,
-Konsole, Kitty, RustDesk, las fuentes y la documentación.
+Konsole, Kitty, las fuentes y la documentación.
 
 **Aplicaciones con interfaz gráfica**
 

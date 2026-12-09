@@ -70,8 +70,8 @@ in
   # (~2 h, y con versiones de conda nuevas). Acá la caché se queda: nunca menos
   # de 100 GB, nunca más de 300 GB, y siempre 500 GB libres en el disco.
   #
-  # En el servidor Docker sólo construye: Nextcloud es un contenedor de NixOS,
-  # no de Docker, y el registry es un servicio.
+  # En el servidor Docker sólo construye: el registry es un servicio, no un
+  # contenedor.
   virtualisation.docker.daemon.settings = {
     data-root = dockerRoot;
     builder.gc = {
@@ -89,7 +89,7 @@ in
 
     # Se crea acá, antes que dockerd, por la ACL por defecto de /srv/sisar
     # (rwx para sisar-data): heredada, cada archivo de cada capa quedaría con
-    # esa entrada, visible por NFS. Lo mismo que hace nextcloud.nix.
+    # esa entrada, visible por NFS.
     preStart = ''
       ${pkgs.coreutils}/bin/install -d -m 0710 -o root -g root ${dockerRoot}
       ${pkgs.acl}/bin/setfacl -b ${dockerRoot}

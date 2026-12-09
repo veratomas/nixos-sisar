@@ -11,7 +11,6 @@
     ../../modules/base.nix
     ../../modules/nfs-server.nix
     ../../modules/disco-sisar.nix
-    ../../modules/nextcloud.nix
     ../../modules/postgresql-server.nix
     ../../modules/sisar-master.nix
     ../../modules/sisar-bot.nix
@@ -21,7 +20,6 @@
 
     # Único host con entorno gráfico: se usa como terminal de trabajo.
     ../../modules/plasma6.nix
-    ../../modules/rustdesk.nix
   ];
 
   networking.hostName = "sisar-server";

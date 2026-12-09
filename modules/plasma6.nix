@@ -11,8 +11,8 @@
 }:
 {
   # Sesión Wayland (por defecto) y también X11.
-  # X11 se deja habilitado a propósito: RustDesk funciona sin fricción ahí,
-  # mientras que bajo Wayland depende de los portales de PipeWire (ver abajo).
+  # X11 queda como sesión alternativa en el selector de SDDM. Se había
+  # habilitado por RustDesk, que ya no está: si nadie la usa, se puede quitar.
   services.xserver.enable = true;
   services.xserver.xkb.layout = "us";
 

@@ -21,7 +21,6 @@
     # Fix for exit node / reverse path issues
     checkReversePath = "loose";
   };
-  # Se quitó el puerto TCP 21118 (era de RustDesk, ya eliminado).
 
   # Force tailscaled to use nftables (avoids iptables-compat layer)
   systemd.services.tailscaled.serviceConfig.Environment = [
