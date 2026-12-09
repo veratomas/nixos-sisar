@@ -109,6 +109,11 @@ in
         # (mismo backend) sigue en HTTP y ahí no podría serlo.
         proxy_cookie_flags ~ secure;
 
+        # Redirecciones relativas (Location: /docs/). Si no, nginx las arma con
+        # lo que ve él: http://sisar-publico:8008/..., y el navegador saldría
+        # del HTTPS de galileo hacia un nombre y un puerto internos.
+        absolute_redirect off;
+
         # Igual que el sitio de adentro: las subidas llegan a 500 MB.
         client_max_body_size 500m;
 

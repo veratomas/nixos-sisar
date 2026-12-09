@@ -93,6 +93,8 @@ in
         allow ${galileo};
         deny all;
         autoindex off;
+        # Redirecciones relativas: ver isat-publico.nix.
+        absolute_redirect off;
       '';
     };
   };
