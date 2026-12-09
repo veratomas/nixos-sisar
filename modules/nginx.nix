@@ -18,6 +18,7 @@
 let
   nodes = import ../nodes.nix;
   serverIp = nodes.server.sisar-server;
+  galileo = nodes.edge.galileo;
 
   # /var/www/sisar es el checkout del repo isat; el sitio estático vive en
   # frontend/ (ahí está index.html).
@@ -75,17 +76,22 @@ in
 
     # Mini App de preferencias del bot de SISAR (bot/miniapp/ del repo).
     #
-    # Solo escucha en loopback: la publica `tailscale funnel` en
-    # https://sisar-server.tail7bbeb7.ts.net:8443, que es la URL que el bot
-    # tiene en MINIAPP_URL. Se sirve desde el input `sisar` del flake, no desde
+    # La publica galileo (reverse proxy con IP pública, nodes.nix `edge`) por
+    # la tailnet, igual que el sitio público de ISAT (isat-publico.nix, ver ahí
+    # por qué 0.0.0.0): el 8888 no se abre en el firewall y nginx sólo atiende
+    # a loopback y a galileo. MINIAPP_URL del bot tiene que ser la URL pública
+    # que sirva galileo. Se sirve desde el input `sisar` del flake, no desde
     # el checkout: lo público es la versión desplegada, cambia con
     # `nix flake update sisar`, y nginx no necesita leer /home/sisar (700).
     # Es una página estática sin datos ni credenciales.
     virtualHosts."sisar-miniapp" = {
-      listen = [ { addr = "127.0.0.1"; port = 18443; } ];
+      listen = [ { addr = "0.0.0.0"; port = 8888; } ];
       root = "${inputs.sisar}/bot/miniapp";
       locations."/".index = "index.html";
       extraConfig = ''
+        allow 127.0.0.1;
+        allow ${galileo};
+        deny all;
         autoindex off;
       '';
     };

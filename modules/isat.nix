@@ -69,15 +69,16 @@
     };
 
     # Dirección con la que el bot arma los enlaces al visualizador. Por ahora
-    # la LAN; cuando se encienda Funnel, cambiar por
-    # https://sisar-server.tail7bbeb7.ts.net:10000
+    # la LAN; cuando galileo publique el sitio, cambiar por su URL pública
+    # (https://<dominio>, sin puerto).
     publicUrl = "http://192.168.0.241";
 
     # nginx pisa X-Real-IP con $remote_addr (modules/nginx.nix): ISAT puede confiar en esa
     # cabecera. Van juntos; no activar uno sin el otro.
     proxiesConfianza = [ "127.0.0.1" ];
 
-    # Sin HTTPS todavía: la cookie no puede ser Secure.
+    # El sitio de la LAN es HTTP: la cookie no puede ser Secure. El sitio
+    # público (isat-publico.nix) se la agrega en nginx.
     cookieSegura = false;
 
     # Sin adminPasswordFile a propósito: el servidor genera una contraseña
