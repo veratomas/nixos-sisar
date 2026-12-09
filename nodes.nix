@@ -24,12 +24,4 @@
     sisar4 = "192.168.0.245";
     # sisar5 = "192.168.0.246";
   };
-
-  # El reverse proxy público. NO es un host de esta flake (es de otra cuenta
-  # de la tailnet) ni está en la LAN: la dirección es la de Tailscale. Es el
-  # único que puede llegar a los sitios públicos de sisar-server
-  # (modules/isat-publico.nix y la mini app de modules/nginx.nix).
-  edge = {
-    galileo = "100.122.193.16";
-  };
 }

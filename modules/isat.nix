@@ -69,8 +69,8 @@
     };
 
     # Dirección con la que el bot arma los enlaces al visualizador. Por ahora
-    # la LAN; cuando galileo publique el sitio, cambiar por su URL pública
-    # (https://<dominio>, sin puerto).
+    # la LAN; cuando el túnel de Cloudflare esté andando (cloudflared.nix),
+    # cambiar por https://sisar.com.ar.
     publicUrl = "http://192.168.0.241";
 
     # nginx pisa X-Real-IP con $remote_addr (modules/nginx.nix): ISAT puede confiar en esa
