@@ -24,7 +24,7 @@
 #     sólo llega loopback.
 #
 # `/interno/…` (la ruta del bot) tampoco se pasa: nginx sólo reenvía /api/.
-{ lib, ... }:
+{ config, lib, ... }:
 let
   puerto = 8008;
 
@@ -44,8 +44,15 @@ let
   # navegador reutiliza su copia un buen rato: tras cada despliegue los
   # usuarios veían la página vieja. Va sólo en «/»: la API trae el suyo
   # (los tiles se cachean) y no hay que pisárselo.
+  #
+  # Sin ETag ni If-Modified-Since: la página sale del store, donde todos los
+  # archivos tienen la misma fecha (1970). nginx arma el ETag con fecha+tamaño,
+  # así que un archivo que cambia sin cambiar de tamaño daría el mismo ETag y
+  # el navegador se quedaría con el viejo (304). Se baja entero cada vez.
   revalidar = ''
     add_header Cache-Control "no-cache" always;
+    etag off;
+    if_modified_since off;
   '';
   backend = "http://127.0.0.1:8081";
 
@@ -64,7 +71,8 @@ let
     proxy_set_header X-Real-IP $remote_addr;
   '';
   uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-  webRoot = "/var/www/sisar/frontend";
+  # La misma página que el sitio de adentro: la empaquetada (modules/isat.nix).
+  webRoot = config.services.isat.frontend;
 in
 {
   services.nginx = {

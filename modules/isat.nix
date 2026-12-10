@@ -40,9 +40,32 @@
     # dos: hay que apagarlo y dejar que el del host haga el proxy.
     nginx.enable = false;
 
-    # La página la sirve ese nginx desde /var/www/sisar/frontend. El backend
-    # apunta al mismo directorio para que las dos mitades sirvan lo mismo.
-    frontendDir = "/var/www/sisar/frontend";
+    # La página sale del MISMO commit de ~/isat que el backend: se empaqueta en
+    # el store y la sirven los dos nginx (nginx.nix e isat-publico.nix) desde
+    # `config.services.isat.frontend`. Antes vivía en /var/www/sisar/frontend,
+    # una carpeta suelta: alguien copió ahí una página de otra rama y quedó
+    # una página nueva con un backend viejo (2026-12-10). Ahora la página sólo
+    # cambia con `nix flake update isat` + rebuild, junto con el backend.
+    #
+    # frontendDir = null (el valor por defecto) = página empaquetada. Se pierde
+    # editar Novedades desde el panel, que ya no andaba (sin frontendGrupo el
+    # servicio no podía escribir data/version.json): se edita en el repo.
+    #
+    # data/build.json lleva el commit: la portada lo muestra al lado de la
+    # versión, así se ve qué está desplegado.
+    frontend =
+      let
+        base = pkgs.callPackage "${inputs.isat}/despliegue/nix/frontend.nix" { };
+        commit = inputs.isat.rev or "sin-commit";
+        fecha = inputs.isat.lastModifiedDate or "";
+      in
+      pkgs.runCommand "isat-frontend-${inputs.isat.shortRev or "local"}" { } ''
+        cp -r ${base} $out
+        chmod -R u+w $out
+        mkdir -p $out/data
+        printf '{"commit":"%s","rama":"zarr-lector","fecha":"%s"}\n' \
+          ${commit} ${fecha} > $out/data/build.json
+      '';
 
     # Tiene que coincidir con el client_max_body_size de modules/nginx.nix
     # (500M). Si se cambia uno, cambiar el otro: si nginx permite más que el

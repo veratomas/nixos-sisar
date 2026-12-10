@@ -14,14 +14,15 @@
 # Cuando SCL apruebe y el dominio esté delegado de verdad: agregar
 # `enableACME = true;` + `forceSSL = true;` al virtualHost, abrir el 443 en el
 # firewall y sacar la entrada de extraHosts.
-{ inputs, ... }:
+{ config, inputs, ... }:
 let
   nodes = import ../nodes.nix;
   serverIp = nodes.server.sisar-server;
 
-  # /var/www/sisar es el checkout del repo isat; el sitio estático vive en
-  # frontend/ (ahí está index.html).
-  webRoot = "/var/www/sisar/frontend";
+  # La página empaquetada del mismo commit de ISAT que el backend
+  # (modules/isat.nix). No hay carpeta suelta en /var/www: la página sólo
+  # cambia con `nix flake update isat` + rebuild.
+  webRoot = config.services.isat.frontend;
 
   # Backend de la página (modules/isat.nix). Todo lo dinámico cuelga de /api;
   # /panel es el panel de administración, que también sirve ese proceso.
