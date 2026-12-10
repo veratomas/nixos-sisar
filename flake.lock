@@ -28,11 +28,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796911343,
-        "narHash": "sha256-SOqY9K2vzPkTtxvgV6EqiC8otFWY1+maaVwmibqIhdA=",
+        "lastModified": 1796918553,
+        "narHash": "sha256-tOwFmCUS1jqnENj6rPKyJdJeb/bYyT/OhqUUP7bAT7U=",
         "ref": "zarr-lector",
-        "rev": "bb2fac2d0eab79c84c09ebb17344fe655800028f",
-        "revCount": 89,
+        "rev": "35d32bc044a149a3bbf48986580a175b33bf1bb3",
+        "revCount": 90,
         "type": "git",
         "url": "file:///home/sisar/isat"
       },
@@ -228,11 +228,11 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1796872880,
-        "narHash": "sha256-HRiY3HEyJAVmu7goieeDP8LNp910L4NC7sr/MwlD6Zw=",
+        "lastModified": 1796920046,
+        "narHash": "sha256-BdrEKBdxFgeUNWence+2Bhxnys+uKzE7cv8muMFM6YU=",
         "ref": "0.4.1",
-        "rev": "7b8492ebd277ca60e1de35f7b9ee9819aaa328e5",
-        "revCount": 235,
+        "rev": "7a56780dd52d8b80a25fac207d4271318409e96a",
+        "revCount": 239,
         "type": "git",
         "url": "ssh://git@github.com/veratomas/sisar"
       },

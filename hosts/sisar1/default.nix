@@ -25,7 +25,7 @@
   services.sisar.scheduler = {
     enable = true;
     package = inputs.sisar.packages.x86_64-linux.sisar-scheduler;
-    logLevel = "sisar_scheduler::scheduler=debug,shared=info";
+    logLevel = "sisar_scheduler=info,sisar_scheduler::scheduler=debug,shared=info";
     databaseUrl = "postgres://sisar@sisar-server/sisar";
 
     # Presupuesto de este nodo para contenedores. RAM suele ser el límite real:
