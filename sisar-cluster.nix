@@ -110,9 +110,11 @@
       cpu_cores = 1;
       ram_gb = 3.0;
     };
+    # build_store remuestrea la grilla entera en memoria: con 3 GB lo mató el
+    # OOM killer en un dinsar de 4939x12819 (job f61b7526, 2026-12-10).
     results = {
       cpu_cores = 1;
-      ram_gb = 3.0;
+      ram_gb = 6.0;
     };
 
     # Overrides por etapa. Ganan sobre el tier. Las claves son el nombre de la

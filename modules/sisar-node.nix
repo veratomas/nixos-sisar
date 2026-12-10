@@ -103,6 +103,11 @@ in
     cdsapircFile = lib.mkDefault cluster.cdsapircFile;
 
     workflows = lib.mkDefault cluster.workflows;
+
+    # Con los tiers en 3 GB y x1.5 por reintento, 2 reintentos paraban en 8 GB;
+    # snaphu en un AOI grande necesitó 16 (job f61b7526). 4 reintentos llegan
+    # solos al techo del nodo: 3 → 5 → 8 → 12 → 16.
+    oom.maxRetries = lib.mkDefault 4;
   };
 
   # Las imágenes las construye sisar-server; el nodo las baja antes de
