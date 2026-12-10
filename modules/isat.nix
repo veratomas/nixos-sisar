@@ -65,6 +65,12 @@
         mkdir -p $out/data
         printf '{"commit":"%s","rama":"zarr-lector","fecha":"%s"}\n' \
           ${commit} ${fecha} > $out/data/build.json
+        # `?v=<commit>` en los css/js de cada página: Cloudflare les pone 4 h de
+        # caché en el navegador (pisa el no-cache de nginx), y sin esto se veía
+        # el HTML nuevo con el JS viejo (2026-12-10). Con la versión en la URL,
+        # cada despliegue es un archivo nuevo para el navegador.
+        ${pkgs.bash}/bin/bash ${inputs.isat}/despliegue/sisar-server/versionar-frontend.sh \
+          $out ${inputs.isat.shortRev or "local"}
       '';
 
     # Tiene que coincidir con el client_max_body_size de modules/nginx.nix

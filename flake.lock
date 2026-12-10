@@ -28,11 +28,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796918553,
-        "narHash": "sha256-tOwFmCUS1jqnENj6rPKyJdJeb/bYyT/OhqUUP7bAT7U=",
+        "lastModified": 1796926887,
+        "narHash": "sha256-1rlGUK3gJHL04T3GiCLPwPLwl539zpQhKfaHPasMUaU=",
         "ref": "zarr-lector",
-        "rev": "35d32bc044a149a3bbf48986580a175b33bf1bb3",
-        "revCount": 90,
+        "rev": "432ea091f2e52b3789fe5104ec42a7bcc4ce2837",
+        "revCount": 92,
         "type": "git",
         "url": "file:///home/sisar/isat"
       },
