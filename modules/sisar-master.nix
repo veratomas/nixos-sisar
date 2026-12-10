@@ -1,10 +1,10 @@
 # El API server, en sisar-server.
 #
-# Comparte sisar-cluster.nix con los nodos: `userTiers` y el registry de las
-# imágenes salen de ahí, que es la única forma de que no discrepen con lo que
-# despachan los schedulers. El módulo del servidor valida los tiers al aceptar
-# un job y el scheduler aplica max_concurrent_jobs al despachar: si difieren,
-# un job entra y después no sale.
+# Comparte sisar-cluster.nix con los nodos: el registry de las imágenes sale de
+# ahí, que es la única forma de que no discrepe con lo que bajan los
+# schedulers. `userTiers` también vive ahí, pero lo lee solo el servidor: valida
+# todos los límites al aceptar (y reintentar) un job, y el scheduler corre lo
+# que esté en cola (sesión 27).
 {
   config,
   lib,

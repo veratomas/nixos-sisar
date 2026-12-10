@@ -13,10 +13,10 @@
 # cuando hace falta — un nodo con otro disco y otro minFreeGb, por ejemplo —
 # sin que deje de haber un solo lugar donde está el valor común.
 #
-# `userTiers` y `workflows` son los que conviene NO apartar: el
-# servidor y los nodos tienen que coincidir en los dos primeros, y que
-# workflows.toml resuelva al mismo path del store en los seis hosts es lo que
-# hace visible que la flota está de acuerdo sobre lo que cuesta cada etapa.
+# `workflows` es el que conviene NO apartar: que workflows.toml resuelva al
+# mismo path del store en los seis hosts es lo que hace visible que la flota
+# está de acuerdo sobre lo que cuesta cada etapa. Los límites por tier ya no
+# son del nodo (sesión 27): los aplica solo el servidor.
 {
   config,
   lib,
@@ -102,7 +102,6 @@ in
     netrcFile = lib.mkDefault cluster.netrcFile;
     cdsapircFile = lib.mkDefault cluster.cdsapircFile;
 
-    userTiers = lib.mkDefault cluster.userTiers;
     workflows = lib.mkDefault cluster.workflows;
   };
 

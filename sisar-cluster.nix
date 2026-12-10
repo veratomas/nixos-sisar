@@ -1,10 +1,10 @@
 # sisar-cluster.nix — lo que vale para TODA la flota, en un solo lugar.
 #
 # Datos, no un módulo: lo leen tanto modules/sisar-node.nix (los schedulers)
-# como modules/sisar-master.nix (el API server). Ese es el punto — `userTiers`
-# y el registry de las imágenes tienen que coincidir entre el servidor y los nodos,
-# y hasta ahora eran dos declaraciones separadas con un comentario pidiendo que
-# no divergieran. Acá son una sola.
+# como modules/sisar-master.nix (el API server). Ese es el punto — el registry
+# de las imágenes tiene que coincidir entre el servidor y los nodos, y hasta
+# ahora eran dos declaraciones separadas con un comentario pidiendo que no
+# divergieran. Acá es una sola. `userTiers` lo lee solo el servidor.
 #
 # Para cambiar algo de toda la flota se toca este archivo y se despliega. Lo que
 # es genuinamente por nodo — `resources`, y `storage.minFreeGb` si ese nodo
