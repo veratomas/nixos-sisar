@@ -41,8 +41,10 @@
 # interferogramas se van a desactivar en ISAT; lo demás es chico.
 { lib, pkgs, ... }:
 let
-  # UUID del túnel (`cloudflared tunnel create sisar`). null = apagado.
-  tunnelId = "7bdb2048-9b2d-4b18-b595-c19a88248131";
+  # UUID del túnel (`cloudflared tunnel create sisar`), en ../site.nix.
+  # null = apagado.
+  inherit (import ../site.nix) domain;
+  tunnelId = (import ../site.nix).cloudflareTunnel;
 in
 {
   # El CLI, para los pasos de arriba y para `cloudflared tunnel info sisar`.
@@ -54,8 +56,8 @@ in
       # String y no path de Nix: un path copiaría el secreto al store.
       credentialsFile = "/etc/sisar/cloudflared/${tunnelId}.json";
       ingress = {
-        "sisar.com.ar" = "http://127.0.0.1:8008";
-        "miniapp.sisar.com.ar" = "http://127.0.0.1:8888";
+        ${domain} = "http://127.0.0.1:8008";
+        "miniapp.${domain}" = "http://127.0.0.1:8888";
       };
       # Cualquier otro nombre que apunte al túnel: 404, nunca el sitio interno.
       default = "http_status:404";

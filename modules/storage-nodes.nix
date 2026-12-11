@@ -53,7 +53,7 @@ let
   sharedRoot = "/srv/sisar-nodes";
   selfMount = "${sharedRoot}/${self}/jobs";
 
-  lanCidr = "192.168.0.0/24";
+  lanCidr = (import ../site.nix).lan.cidr;
 
   # Mismo criterio que nfs-server.nix: async por rendimiento, aceptable porque
   # un job es reprocesable si el nodo se cae a mitad de una escritura.

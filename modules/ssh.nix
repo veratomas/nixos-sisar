@@ -46,7 +46,7 @@ in
   # Sin `User`: cada uno entra a los nodos con su propia cuenta, sisar-tui
   # incluido (así queda su nombre en el journal y en admin_actions).
   programs.ssh.extraConfig = ''
-    Host sisar1 sisar2 sisar3 sisar4 sisar5 sisar-server
+    Host sisar1 sisar2 sisar3 sisar4 sisar-server
       ForwardX11 no
   '';
 

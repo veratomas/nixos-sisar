@@ -91,7 +91,7 @@
     # El bot tiene que usar ese mismo valor como ISAT_TOKEN.
     telegram = {
       tokensFile = "/etc/sisar/interface-tokens.toml";
-      botName = "@SISAR_CEDIAC_bot";
+      botName = (import ../site.nix).telegramBot;
       # Quien ya usó el bot y está autorizado entra con «Entrar con Telegram»; el alta la hace
       # el equipo desde el panel (ya no hay alta automática).
       asignarAlDueno = true;
@@ -100,7 +100,7 @@
     # Dirección con la que el bot arma los enlaces al visualizador. Por ahora
     # la LAN; cuando el túnel de Cloudflare esté andando (cloudflared.nix),
     # cambiar por https://sisar.com.ar.
-    publicUrl = "http://192.168.0.241";
+    publicUrl = "http://${(import ../nodes.nix).server.sisar-server}";
 
     # nginx pisa X-Real-IP con $remote_addr (modules/nginx.nix): ISAT puede confiar en esa
     # cabecera. Van juntos; no activar uno sin el otro.

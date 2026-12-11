@@ -1,13 +1,8 @@
 # modules/sisar-terminal.nix
 #
-# La identidad de SISAR en la terminal: esquema y perfil de Konsole, tema de
-# kitty, y tema de colores + bienvenida para Nushell.
-#
-# Se importa desde base.nix, o sea que va a los seis hosts. El tema de Nushell
-# y la bienvenida valen igual entrando por SSH a un nodo que en el escritorio
-# de sisar-server — de hecho es donde más sirven, porque el banner dice de una
-# en qué host estás parado. Konsole y kitty se instalan sólo donde hay Plasma
-# (plasma6.nix): en un nodo headless serían dos paquetes al pedo.
+# La identidad de SISAR en la terminal: tema de colores + bienvenida para
+# Nushell, en todos los hosts. Se entra por SSH, y el banner dice de una en qué
+# host estás parado y qué versión de SISAR corre (el commit del flake).
 #
 # El bloque de estado NO lleva una lista escrita a mano. `sisar.terminal.servicios`
 # se deriva de lo que cada host tiene habilitado: un nodo de cómputo muestra su
@@ -18,7 +13,7 @@
 # el .nu: así el archivo de Nushell es el mismo derivation en los seis hosts y
 # sólo cambian tres variables.
 
-{ config, lib, pkgs, ... }:
+{ config, lib, inputs, ... }:
 
 let
   cfg = config.sisar.terminal;
@@ -43,138 +38,6 @@ let
     violeta   = "#9A7AD1";
   };
 
-  # ------------------------------------------------------------- konsole ----
-  colorscheme = pkgs.writeText "SISAR.colorscheme" ''
-    [General]
-    Description=SISAR
-    Opacity=1
-    Wallpaper=
-    ColorRandomization=false
-
-    [Background]
-    Color=7,26,34
-
-    [BackgroundIntense]
-    Color=20,59,79
-
-    [BackgroundFaint]
-    Color=7,26,34
-
-    [Foreground]
-    Color=227,234,236
-
-    [ForegroundIntense]
-    Color=244,247,248
-    Bold=true
-
-    [ForegroundFaint]
-    Color=116,133,141
-
-    [Color0]
-    Color=14,32,41
-
-    [Color0Intense]
-    Color=116,133,141
-
-    [Color0Faint]
-    Color=8,19,25
-
-    [Color1]
-    Color=226,87,76
-
-    [Color1Intense]
-    Color=240,119,108
-
-    [Color1Faint]
-    Color=140,53,47
-
-    [Color2]
-    Color=63,178,127
-
-    [Color2Intense]
-    Color=99,207,155
-
-    [Color2Faint]
-    Color=39,110,78
-
-    [Color3]
-    Color=216,162,74
-
-    [Color3Intense]
-    Color=240,192,105
-
-    [Color3Faint]
-    Color=133,100,45
-
-    [Color4]
-    Color=66,135,208
-
-    [Color4Intense]
-    Color=90,147,216
-
-    [Color4Faint]
-    Color=40,83,128
-
-    [Color5]
-    Color=154,122,209
-
-    [Color5Intense]
-    Color=183,154,230
-
-    [Color5Faint]
-    Color=95,75,129
-
-    [Color6]
-    Color=41,199,214
-
-    [Color6Intense]
-    Color=127,227,236
-
-    [Color6Faint]
-    Color=25,123,132
-
-    [Color7]
-    Color=199,208,211
-
-    [Color7Intense]
-    Color=244,247,248
-
-    [Color7Faint]
-    Color=123,128,130
-  '';
-
-  profile = pkgs.writeText "SISAR.profile" ''
-    [General]
-    Name=SISAR
-    Parent=FALLBACK/
-    TerminalColumns=110
-    TerminalRows=32
-
-    [Appearance]
-    ColorScheme=SISAR
-    Font=${cfg.fuente}
-    UseFontLineCharacters=true
-
-    [Cursor Options]
-    CursorShape=0
-    UseCustomCursorColor=true
-    CustomCursorColor=41,199,214
-    CustomCursorTextColor=7,26,34
-
-    [Scrolling]
-    HistoryMode=2
-
-    [Terminal Features]
-    BlinkingCursorEnabled=false
-  '';
-
-  # Konsole busca esquemas y perfiles en $XDG_DATA_DIRS/konsole, así que alcanza
-  # con un paquete que los deje en share/konsole. Nada se escribe en el home.
-  sisar-konsole = pkgs.runCommand "sisar-konsole-theme" { } ''
-    mkdir -p $out/share/konsole
-    cp ${colorscheme} $out/share/konsole/SISAR.colorscheme
-    cp ${profile}     $out/share/konsole/SISAR.profile
-  '';
 in
 {
   options.sisar.terminal = {
@@ -182,12 +45,6 @@ in
       type = lib.types.bool;
       default = true;
       description = "Tema e identidad de SISAR en la terminal.";
-    };
-
-    version = lib.mkOption {
-      type = lib.types.str;
-      default = "0.2.0";
-      description = "Versión que muestra la línea de datos del banner.";
     };
 
     servicios = lib.mkOption {
@@ -230,23 +87,9 @@ in
         y no el central por NFS, por el mismo motivo que `discos`.
       '';
     };
-
-    fuente = lib.mkOption {
-      type = lib.types.str;
-      default = "JetBrainsMono Nerd Font,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1";
-      description = ''
-        Fuente del perfil de Konsole, en el formato de QFont. La de fábrica es
-        JetBrainsMono Nerd Font, que plasma6.nix ya instala y que tiene los
-        caracteres de medio bloque (▀ ▄ █) con los que está dibujado el isotipo.
-      '';
-    };
   };
 
   config = lib.mkIf cfg.enable {
-    # Konsole y kitty sólo donde hay escritorio.
-    environment.systemPackages =
-      lib.optional config.services.desktopManager.plasma6.enable sisar-konsole;
-
     environment.etc = lib.mkMerge [
       {
         # La biblioteca: tema de colores, prompt y los bloques del banner.
@@ -366,7 +209,7 @@ in
 
           def sisar-cfg [] {
             {
-              version: (''$env.SISAR_TERM_VERSION? | default '0.2.0')
+              version: (''$env.SISAR_TERM_VERSION? | default 'dev')
               servicios: (''$env.SISAR_TERM_SERVICIOS? | default ''' | split row ' ' | where {|x| ''$x != ''' })
               discos: (''$env.SISAR_TERM_DISCOS? | default '/' | split row ' ' | where {|x| ''$x != ''' })
               jobs: (''$env.SISAR_TERM_JOBS? | default ''')
@@ -564,58 +407,12 @@ in
           if ''$nu.is-interactive { sisar-bienvenida }
         '';
       }
-
-      # kitty lee /etc/xdg/kitty/kitty.conf cuando el usuario no tiene el suyo.
-      (lib.mkIf config.services.desktopManager.plasma6.enable {
-        "xdg/kitty/kitty.conf".text = ''
-          # Tema SISAR para kitty
-
-          background            #071A22
-          foreground            #E3EAEC
-          selection_background  #143B4F
-          selection_foreground  #F4F7F8
-          cursor                #29C7D6
-          cursor_text_color     #071A22
-          url_color             #29C7D6
-
-          active_tab_background   #29C7D6
-          active_tab_foreground   #071A22
-          inactive_tab_background #0E3145
-          inactive_tab_foreground #C7D0D3
-          tab_bar_background      #0E3145
-
-          active_border_color   #29C7D6
-          inactive_border_color #0E3145
-          bell_border_color     #D8A24A
-
-          color0  #0E2029   # black
-          color8  #74858D   # black brillante
-          color1  #E2574C   # red
-          color9  #F0776C   # red brillante
-          color2  #3FB27F   # green
-          color10 #63CF9B   # green brillante
-          color3  #D8A24A   # yellow
-          color11 #F0C069   # yellow brillante
-          color4  #4287D0   # blue
-          color12 #5A93D8   # blue brillante
-          color5  #9A7AD1   # magenta
-          color13 #B79AE6   # magenta brillante
-          color6  #29C7D6   # cyan
-          color14 #7FE3EC   # cyan brillante
-          color7  #C7D0D3   # white
-          color15 #F4F7F8   # white brillante
-
-          # Tipografía: cambiala por la que tengas instalada.
-          # font_family      JetBrains Mono
-          # font_size        11.0
-        '';
-      })
     ];
 
     # Lo que el banner vigila en ESTE host, más la paleta para scripts que
     # generen salida con color (reportes, figuras, logs del scheduler).
     environment.variables = {
-      SISAR_TERM_VERSION = cfg.version;
+      SISAR_TERM_VERSION = inputs.sisar.shortRev or "dev";
       SISAR_TERM_SERVICIOS = lib.concatStringsSep " " cfg.servicios;
       SISAR_TERM_DISCOS = lib.concatStringsSep " " cfg.discos;
       SISAR_TERM_JOBS = lib.optionalString (cfg.jobs != null) cfg.jobs;

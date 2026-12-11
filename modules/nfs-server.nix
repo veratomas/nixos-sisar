@@ -16,7 +16,7 @@
 }:
 let
   # Red local autorizada a montar. Ajustar si tu LAN es otra.
-  lanCidr = "192.168.0.0/24";
+  lanCidr = (import ../site.nix).lan.cidr;
 
   # Opciones de exportación.
   #

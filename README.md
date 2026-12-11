@@ -1,86 +1,41 @@
-# SISAR — configuración NixOS (6 hosts)
+# SISAR — configuración NixOS del cluster
 
 ## Hosts
 
-| Host        | Rol                              |
-|-------------|----------------------------------|
-| `sisar-server` | Servidor NFS + escritorio Plasma |
-| `sisar1`    | Cliente NFS (headless)           |
-| `sisar2`    | Cliente NFS (headless)           |
-| `sisar3`    | Cliente NFS (headless)           |
-| `sisar4`    | Cliente NFS (headless)           |
-| `sisar5`    | Cliente NFS (headless)           |
+| Host | Perfil | Rol |
+|---|---|---|
+| `sisar-server` | `profiles/server.nix` | disco central y NFS, PostgreSQL, API, registry e imágenes, bot, página (ISAT + nginx + Cloudflare Tunnel) |
+| `sisar1`–`sisar4` | `profiles/compute.nix` | scheduler, disco de datos propio para jobs/ (`sisar1` además guarda los respaldos) |
 
-Todos comparten `modules/base.nix` (Rust, Python, PostgreSQL/Docker, SSH,
-usuarios, consola, Tailscale). `sisar-server` suma `nfs-server.nix` y
-`plasma6.nix`; los demás, `nfs-client.nix`.
+Todos son headless: se entra por SSH. Ningún host trae herramientas de
+desarrollo; salen del `nix develop` de cada repo (en este, colmena y Claude
+Code; en `sisar`, Rust, sqlx, Python y los tests).
 
-## Escritorio en `sisar-server`
+## Qué es de esta instalación
 
-`sisar-server` es el único host con entorno gráfico, para usarlo como terminal de
-trabajo: KDE Plasma 6 sobre SDDM, con sesión Wayland (por defecto) y X11
-disponible en el selector del login. Incluye Konsole y Kitty.
+Cuatro archivos de datos en la raíz, y nada más:
 
-Los otros cinco siguen headless: `modules/console.nix` deja X, SDDM, Plasma y
-el audio en `lib.mkDefault false`, y `plasma6.nix` — importado sólo desde
-`hosts/sisar-server/default.nix` — los sobrescribe. El `mkDefault` es lo que evita
-el error de definiciones en conflicto sin recurrir a `lib.mkForce`.
+| Archivo | Qué tiene |
+|---|---|
+| `site.nix` | dominio, túnel, LAN (gateway, DNS, placa), zona horaria, bot de Telegram, URL de los KMZ |
+| `nodes.nix` | los hosts y sus IP |
+| `developers.nix` | las personas: cuenta, uid, clave, admin |
+| `sisar-cluster.nix` | lo de SISAR que vale para toda la flota (base, registry, tiers, workflows) |
 
-Dos advertencias sobre poner escritorio en el servidor NFS: el cierre de
-sesión, un reinicio por actualización de drivers o un cuelgue de la sesión
-gráfica dejan sin `/mnt/sisar` a los cinco clientes; y la superficie expuesta
-crece bastante. Si el objetivo es sólo tener *una* máquina con GUI, considerá
-moverlo a un `sisar1` y dejar el servidor headless.
-
-## Antes de desplegar — 3 cosas que hay que tocar
-
-1. **`modules/hosts-lan.nix`** → poné las IPs reales de la LAN
-   (por defecto `192.168.1.10`–`.15`).
-2. **`modules/nfs-server.nix`** → `lanCidr` debe coincidir con tu red.
-3. **`hosts/<host>/hardware-configuration.nix`** → regenerarlo en cada máquina:
-
-   ```
-   sudo nixos-generate-config --show-hardware-config \
-     > hosts/<host>/hardware-configuration.nix
-   ```
-
-   El que viene incluido es una copia del de `sisar1`; el UUID del disco y los
-   módulos del kernel son distintos en cada equipo. Verificá también
-   `boot.loader.grub.device` en `hosts/<host>/default.nix`.
+Más el `hosts/<host>/hardware-configuration.nix` de cada máquina
+(`nixos-generate-config --show-hardware-config`). Un host nuevo de cómputo es
+una línea en `nodes.nix` y un `hosts/<host>/default.nix` con su hardware, su
+cargador de arranque y `services.sisar.scheduler.resources`.
 
 ## Desplegar
 
-En cada máquina, con el repo clonado:
+Ver `CONTRIBUTING.md`. En corto, con tu clave autorizada en `developers.nix`:
 
 ```
-sudo nixos-rebuild switch --flake .#sisar1
+nix develop -c sisar-deploy                       # server, imágenes, después los nodos
+nix develop -c colmena apply --on sisar-server    # un host
+nix develop -c colmena apply build                # evaluar y compilar, sin activar
 ```
-
-O desde una sola máquina, por SSH:
-
-```
-nixos-rebuild switch --flake .#sisar2 --target-host sisar@sisar2 --use-remote-sudo
-```
-
-Después del primer arranque, definir contraseñas: `sudo passwd sisar`, etc.
-
-### Desplegar toda la flota con colmena
-
-No hace falta agregarlo como input del flake; alcanza con tenerlo instalado:
-
-```
-nix run nixpkgs#colmena -- apply switch          # toda la flota, en paralelo
-nix run nixpkgs#colmena -- apply switch --on @server   # sólo sisar-server
-nix run nixpkgs#colmena -- apply switch --on @client   # sisar1..sisar5
-nix run nixpkgs#colmena -- apply build           # sólo evaluar+compilar, sin activar (chequeo previo)
-```
-
-Requiere que `modules/admins.nix` tenga la clave pública real de la máquina
-desde la que despliegas en `users.users.root.openssh.authorizedKeys.keys`
-(colmena se conecta como `root`, con clave — ver `ssh.nix`).
-
-Recomendado: la primera vez, desplegar `sisar-server` solo, verificar que sigue
-respondiendo, y recién después `--on @client`.
 
 ## Almacenamiento
 
@@ -139,49 +94,14 @@ systemctl status nfs-server
 
 # en un cliente
 showmount -e sisar-server
-ls /mnt/sisar/datos
+ls /srv/sisar
 ```
 
 ## SSH
 
-Habilitado en los 6 hosts (`modules/ssh.nix`), puerto 22, abierto en el
-firewall, con `AllowUsers = sisar tvera bpalazzo`, root sin contraseña
-(`prohibit-password`) y `X11Forwarding = false`.
-
-Resolución de nombres: entradas estáticas en `/etc/hosts` más mDNS por Avahi,
-así que `ssh sisar3` o `ssh sisar3.local` funcionan sin DNS interno.
-
-Recomendación: pasar a claves y luego poner
-`PasswordAuthentication = false` en `modules/ssh.nix`.
-
-## Qué se eliminó respecto de la config original
-
-Todo esto sigue fuera de los cinco clientes; en `sisar-server` volvieron Plasma,
-Konsole, Kitty, las fuentes y la documentación.
-
-**Aplicaciones con interfaz gráfica**
-
-- `office.nix` → OnlyOffice
-- `zen-browser` (también se quitó como input del flake)
-- `zed-editor`
-- `obsidian`
-- `tkinter` de la lista de paquetes de Python
-- `xterm`
-
-**Otros**
-
-- `assets/nixos_wallpaper.jpg`
-
-## Qué se mantuvo igual
-
-- **Rust** (`modules/rust.nix`): idéntico, `rust-bin.stable.latest.default`
-  con los targets gnu y musl, más `openssl`, `pkg-config`, `gcc`.
-- **Python** (`modules/python.nix`): idéntico salvo `tkinter`. `matplotlib`
-  sigue estando, con `MPLBACKEND=Agg` para que funcione sin pantalla
-  (guarda las figuras a archivo).
-- PostgreSQL + Docker, Tailscale, NetworkManager, herramientas TUI
-  (`evil-helix`, `yazi`, `nushell`, `oh-my-posh`, `fastfetch`, `typst`,
-  `tinymist`), locales y zona horaria.
+`modules/ssh.nix`, todo derivado de `developers.nix`: cada persona entra con su
+cuenta y su clave; los admins además como root (así despliega colmena, y el
+journal de sshd registra qué clave fue). Root nunca por contraseña.
 
 ## Red — "Temporary failure in name resolution"
 
@@ -318,12 +238,6 @@ Si `nixos-rebuild build --flake .#sisar1` funciona y `colmena apply build` no,
 el problema está en la capa de colmena (los dos puntos de arriba), no en la
 configuración del host.
 
-## Nota sobre `flake.lock`
-
-Se conservó el lock original para no mover las versiones. Como se quitó el
-input `zen-browser`, la primera evaluación va a regenerar el nodo obsoleto sola.
-Si querés forzarlo: `nix flake lock`.
-
 ## El código de SISAR viene del flake de SISAR
 
 Los módulos `services.sisar.server` y `services.sisar.scheduler` ya no viven acá:
@@ -364,7 +278,7 @@ No commitear el lock generado con `--override-input`: queda con una URL
 
 `sisar-cluster.nix` en la raíz: un archivo de datos, no un módulo. Tiene lo que
 vale para todos — base de datos, raíz central, credenciales, etiquetas de
-imagen, `userTiers` y el contenido de `workflows.toml` (tiers y overrides por
+imagen, `userTiers` (sólo el servidor) y el contenido de `workflows.toml` (tiers y overrides por
 etapa).
 
 Lo consumen los dos módulos envoltorio:
@@ -374,26 +288,17 @@ Lo consumen los dos módulos envoltorio:
 | `modules/sisar-node.nix` | los nodos de cómputo | `nixosModules.scheduler` |
 | `modules/sisar-master.nix` | `sisar-server` | `nixosModules.server` |
 
-Un host de cómputo queda en esto:
+Un host de cómputo queda en esto (ver `hosts/sisar2/default.nix`):
 
 ```nix
-imports = [ ../../modules/sisar-node.nix ];
-
-services.sisar.scheduler = {
-  enable = true;
-  resources = { cpuCores = 8; ramGb = 16.0; };
-};
+imports = [ ./hardware-configuration.nix ../../profiles/compute.nix ];
+services.sisar.scheduler.resources = { cpuCores = 8; ramGb = 16.0; };
 ```
 
 Todo se aplica con `mkDefault`, así que un nodo puede apartarse cuando hace
 falta — otro disco, otro `storage.minFreeGb` — sin perder el lugar único donde
-está el valor común.
-
-`userTiers` y la imagen de resultados salen de ahí para el servidor **y** para
-los nodos. Antes eran dos declaraciones con un comentario pidiendo que
-coincidieran; el servidor valida los tiers al aceptar un job y el scheduler
-aplica `max_concurrent_jobs` al despachar, así que si divergen un job entra y
-después no sale.
+está el valor común. Los límites por tier (`userTiers`) los aplica sólo el
+servidor.
 
 Qué tier le toca a cada etapa **no** está acá: está compilado en
 `shared/src/models.rs` (`resource_tier()`). Acá se define cuánto cuesta cada

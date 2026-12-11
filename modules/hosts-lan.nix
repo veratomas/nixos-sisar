@@ -3,8 +3,8 @@
 # Direccionamiento estático de la LAN + resolución de nombres entre hosts.
 #
 # ┌──────────────────────────────────────────────────────────────────────┐
-# │ gateway / nameservers / searchDomains: verificados contra el DHCP de │
-# │ la red icediac (host sin config estática, antes de aplicar).         │
+# │ gateway / nameservers / search / placa: en ../site.nix, verificados   │
+# │ contra el DHCP de la red (host sin config estática).                 │
 # │ Si la red cambia, re-verificar en un equipo con internet:            │
 # │   ip route | grep default        -> el gateway real                  │
 # │   cat /etc/resolv.conf           -> nameserver y search              │
@@ -22,22 +22,13 @@ let
   nodes = import ../nodes.nix;
   lan = nodes.server // nodes.compute;
 
-  # Verificado contra el DHCP de la red (icediac): el gateway es .240, NO .1.
-  gateway = "192.168.0.240";
-
-  # El mismo equipo hace de gateway y de DNS en esta red. Los públicos quedan
-  # como respaldo; van SEGUNDO porque sólo .240 resuelve los nombres internos.
-  nameservers = [
-    gateway
-    "1.1.1.1"
-    "8.8.8.8"
-  ];
-
-  # Dominio de búsqueda de la red (el DHCP entrega "search icediac").
-  searchDomains = [ "icediac" ];
-
-  iface = "enp3s0"; # <-- VERIFICAR con: ip -br link
-  prefix = "24";
+  # gateway, DNS, search y placa: ../site.nix. El gateway hace también de DNS
+  # (sólo él resuelve los nombres internos): por eso va primero en la lista.
+  site = import ../site.nix;
+  inherit (site) domain;
+  inherit (site.lan) gateway nameservers iface;
+  searchDomains = site.lan.search;
+  prefix = toString site.lan.prefix;
 
   myIp = lan.${config.networking.hostName};
 
@@ -46,7 +37,7 @@ let
 
   # Nombres extra que resuelven a un host de la flota, además del suyo propio.
   #
-  # sisar.com.ar es el sitio web (modules/nginx.nix + modules/isat.nix): el
+  # El dominio de site.nix es el sitio web (modules/nginx.nix + modules/isat.nix): el
   # dominio está registrado pero sus nameservers devuelven REFUSED, así que no
   # resuelve por DNS y hay que ponerlo a mano. Va acá, y no en nginx.nix, para
   # que lo resuelva CUALQUIER host de la flota y no sólo el que sirve la
@@ -57,8 +48,8 @@ let
   # su propio archivo de hosts, o se carga el nombre en el DNS del gateway.
   aliases = {
     sisar-server = [
-      "sisar.com.ar"
-      "www.sisar.com.ar"
+      domain
+      "www.${domain}"
     ];
   };
 in

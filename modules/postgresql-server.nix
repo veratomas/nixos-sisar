@@ -12,9 +12,8 @@
 let
   admins = builtins.attrNames (lib.filterAttrs (_: d: d.admin) (import ../developers.nix));
 
-  # Tiene que coincidir con hosts-lan.nix.
-  lanCidr = "192.168.0.0/24";
-  myIp = "192.168.0.241";
+  lanCidr = (import ../site.nix).lan.cidr;
+  myIp = (import ../nodes.nix).server.sisar-server;
 in
 {
   services.postgresql = {

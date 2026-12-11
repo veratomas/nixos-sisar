@@ -178,5 +178,5 @@ in
   };
 
   # El sitio de adentro (modules/nginx.nix): mismo motivo, sin los encabezados.
-  services.nginx.virtualHosts."sisar.com.ar".locations."/".extraConfig = revalidar;
+  services.nginx.virtualHosts.${(import ../site.nix).domain}.locations."/".extraConfig = revalidar;
 }

@@ -1,13 +1,10 @@
 # El scheduler de un nodo de cómputo.
 #
 # Trae el módulo del flake de SISAR y le aplica todo lo que vale para la flota,
-# desde sisar-cluster.nix. Un host sólo declara lo que es suyo:
+# desde sisar-cluster.nix. Un host (vía profiles/compute.nix) sólo declara lo
+# que es suyo:
 #
-#   imports = [ ../../modules/sisar-node.nix ];
-#   services.sisar.scheduler = {
-#     enable = true;
-#     resources = { cpuCores = 8; ramGb = 16.0; };
-#   };
+#   services.sisar.scheduler.resources = { cpuCores = 8; ramGb = 16.0; };
 #
 # Todo se define con mkDefault, así que un nodo puede apartarse de la flota
 # cuando hace falta — un nodo con otro disco y otro minFreeGb, por ejemplo —
@@ -94,7 +91,12 @@ in
   };
 
   services.sisar.scheduler = {
+    enable = lib.mkDefault true;
     package = lib.mkDefault inputs.sisar.packages.x86_64-linux.sisar-scheduler;
+    logLevel = lib.mkDefault "sisar_scheduler=info,sisar_scheduler::scheduler=debug,shared=info";
+
+    # jobs/ es el disco de datos de 7,3T de cada nodo (disco-nodo.nix).
+    storage.minFreeGb = lib.mkDefault 500.0;
 
     databaseUrl = lib.mkDefault cluster.databaseUrl;
     centralRoot = lib.mkDefault cluster.centralRoot;

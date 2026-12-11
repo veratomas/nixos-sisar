@@ -18,6 +18,7 @@
 let
   nodes = import ../nodes.nix;
   serverIp = nodes.server.sisar-server;
+  inherit (import ../site.nix) domain;
 
   # La página empaquetada del mismo commit de ISAT que el backend
   # (modules/isat.nix). No hay carpeta suelta en /var/www: la página sólo
@@ -40,10 +41,10 @@ in
     recommendedGzipSettings = true;
     recommendedOptimisation = true;
 
-    virtualHosts."sisar.com.ar" = {
+    virtualHosts.${domain} = {
       default = true; # también responde entrando por IP o por localhost
       serverAliases = [
-        "www.sisar.com.ar"
+        "www.${domain}"
         "localhost"
         "sisar-server"
       ];

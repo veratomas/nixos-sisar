@@ -3,11 +3,8 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    # Sólo para las herramientas del devShell (claude-code va muy rápido).
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
-
-    rust-overlay.url = "github:oxalica/rust-overlay";
-
-    zen-browser.url = "github:youwen5/zen-browser-flake";
 
     # El código de SISAR: paquetes (sisar-server, sisar-scheduler, los runners)
     # y los módulos de NixOS que los configuran.
@@ -57,13 +54,9 @@
       # Motivo: colmena pasa `meta.nixpkgs` a cada nodo como `nixpkgs.pkgs`, y
       # el módulo nixpkgs de NixOS prohíbe combinar `nixpkgs.pkgs` con
       # `nixpkgs.overlays` o `nixpkgs.config` (falla la assertion "Your system
-      # configures nixpkgs with an externally created instance"). Por eso el
-      # antiguo modules/unstable.nix y el `nixpkgs.config.allowUnfree` de
-      # common.nix se movieron hasta acá.
+      # configures nixpkgs with an externally created instance").
       overlays = [
-        inputs.rust-overlay.overlays.default
-
-        # pkgs.unstable.*  (reemplaza a modules/unstable.nix)
+        # pkgs.unstable.*
         (final: _: {
           unstable = import inputs.nixpkgs-unstable {
             inherit (final.stdenv.hostPlatform) system;
@@ -175,6 +168,10 @@
           inputs.colmena.packages.${system}.colmena
           pkgs.nixfmt-rfc-style
           pkgs.nix-output-monitor
+          pkgs.nil
+          # Los hosts son headless y sin herramientas de desarrollo: Claude Code
+          # se usa desde acá (`nix develop -c claude`).
+          pkgs.unstable.claude-code
           sisarDeploy
         ];
       };

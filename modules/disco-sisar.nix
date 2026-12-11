@@ -29,58 +29,14 @@
 # XFS y no ext4: archivos grandes (SLC, DEM, interferogramas). XFS rinde
 # mejor en ese perfil y no reserva el 5% del volumen para root.
 #
-# ── Migración al disco de 7,3T (pendiente de ejecutar) ─────────────────────
+# ── Historia ─────────────────────────────────────────────────────────────
 #
-# El WD10EZEX de 931G que está montado hoy queda corto: el archive (DEM, SLC,
-# orbits, ERA5) crece sin techo y ya va por 375G. El reemplazo es un
-# WD8006FFBX de 7,3T, hoy `sdc`, sin particionar. El disco viejo NO se borra:
-# queda en la máquina como respaldo hasta que el nuevo esté probado.
-#
-# Etiqueta `sisar-data` y no `sisar`: el disco viejo ya es `sisar` y va a
-# seguir enchufado. Dos discos con la misma etiqueta es exactamente cómo se
-# monta el equivocado.
-#
-#   # 1. Preparar el disco nuevo. VERIFICAR la letra con lsblk antes de cada
-#   #    comando: sda es el disco de datos viejo y sdb tiene /boot y /.
-#   lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINTS
-#   nix shell nixpkgs#parted nixpkgs#xfsprogs --command bash -ec '
-#     D=/dev/sdc
-#     wipefs -a $D
-#     parted -s $D -- mklabel gpt
-#     parted -s $D -- mkpart primary 0% 100%
-#     partprobe $D; udevadm settle
-#     mkfs.xfs -f -L sisar-data ${D}1
-#   '
-#   udevadm settle    # sin esto /dev/disk/by-label/ todavía no tiene el link
-#
-#   # 2. Bajar lo que escribe en /srv/sisar ANTES de copiar. Si el árbol se
-#   #    mueve abajo de un rsync, la copia queda inconsistente en silencio.
-#   sudo systemctl stop nfs-server sisar-server
-#
-#   # 3. Copiar. -aHAX preserva dueños, hardlinks, ACLs y atributos de XFS;
-#   #    sin eso los 2775/sisar-data del árbol se pierden y los nodos dejan
-#   #    de poder escribir. Tarda: son 375G.
-#   sudo mkdir -p /mnt/sisar-nuevo
-#   sudo mount /dev/disk/by-label/sisar-data /mnt/sisar-nuevo
-#   sudo rsync -aHAX --info=progress2 /srv/sisar/ /mnt/sisar-nuevo/
-#
-#   # 4. Verificar ANTES de cortar. El segundo rsync debe no transferir nada.
-#   sudo rsync -aHAXn --itemize-changes /srv/sisar/ /mnt/sisar-nuevo/ | head
-#   sudo du -sh /srv/sisar /mnt/sisar-nuevo      # deben coincidir
-#   sudo umount /mnt/sisar-nuevo
-#
-#   # 5. Recién ahora, cambiar el `device` de abajo a by-label/sisar-data
-#   #    (la línea está lista, comentada) y reconstruir:
-#   sudo nixos-rebuild switch --flake .#sisar-server
-#   findmnt /srv/sisar                            # debe decir /dev/sdc1, 7,3T
-#   systemctl status nfs-server
-#
-#   # 6. Con NFS arriba, remontar en los nodos y confirmar que ven el árbol:
-#   #    (desde sisar-server)
-#   for h in sisar1 sisar2 sisar3 sisar4 { ssh root@$h 'ls /srv/sisar' }
-#
-# El disco viejo queda sin montar y con sus datos intactos. Volver atrás es
-# revertir el `device` a by-uuid/4b601fc0… y reconstruir.
+# Hoy es el WD8006FFBX de 7,3T, etiqueta `sisar-data`. Reemplazó al WD10EZEX de
+# 931G (etiqueta `sisar`), que quedó corto para el archive. Etiquetas distintas
+# a propósito: con los dos enchufados, la misma etiqueta monta el equivocado.
+# Para la próxima migración: copiar con `rsync -aHAX` (dueños, ACLs, xattrs)
+# con nfs-server y sisar-server parados, verificar con un segundo rsync en
+# seco que no transfiera nada, y recién entonces cambiar el `device`.
 #
 # ── Si un nodo arranca durante la ventana, su scheduler queda muerto ───────
 #

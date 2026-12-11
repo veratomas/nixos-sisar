@@ -5,7 +5,7 @@
   ...
 }:
 {
-  time.timeZone = "America/Argentina/Buenos_Aires";
+  time.timeZone = (import ../site.nix).timeZone;
 
   i18n.defaultLocale = "en_US.UTF-8";
 

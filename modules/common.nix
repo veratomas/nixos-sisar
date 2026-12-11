@@ -1,34 +1,18 @@
+# Lo mínimo de todos los hosts. Las herramientas de desarrollo (Rust, Python,
+# LSPs, formateadores) no van acá: salen del `nix develop` de cada repo.
+{ lib, pkgs, ... }:
 {
-  config,
-  pkgs,
-  lib,
-  inputs,
-  ...
-}:
-{
-  environment.systemPackages = with pkgs; [
-    git
-    rust-analyzer
-    uv
-    nil
-    ruff
-    ty
-    nixfmt-rfc-style
-  ];
+  # git: los flakes lo necesitan para leer un repo local.
+  environment.systemPackages = [ pkgs.git ];
 
-  # Sin fuentes de escritorio acá; las agrega plasma6.nix en el host gráfico.
-
-  # Make sure the system uses flakes
   nix.settings.experimental-features = [
     "nix-command"
     "flakes"
   ];
 
-  # allowUnfree se define ahora en flake.nix (junto con los overlays), porque
-  # colmena inyecta nixpkgs.pkgs y eso prohíbe nixpkgs.config en los módulos.
+  # allowUnfree se define en flake.nix (junto con los overlays): colmena
+  # inyecta nixpkgs.pkgs, y eso prohíbe nixpkgs.config en los módulos.
 
-  # Documentación de escritorio innecesaria en un servidor headless.
-  # mkDefault para que el host con Plasma (sisar-server) pueda reactivarla.
   documentation.doc.enable = lib.mkDefault false;
   documentation.nixos.enable = lib.mkDefault false;
 
