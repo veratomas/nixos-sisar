@@ -97,10 +97,8 @@
       asignarAlDueno = true;
     };
 
-    # Dirección con la que el bot arma los enlaces al visualizador. Por ahora
-    # la LAN; cuando el túnel de Cloudflare esté andando (cloudflared.nix),
-    # cambiar por https://sisar.com.ar.
-    publicUrl = "http://${(import ../nodes.nix).server.sisar-server}";
+    # Dirección con la que el bot arma los enlaces al visualizador.
+    inherit (import ../site.nix) publicUrl;
 
     # nginx pisa X-Real-IP con $remote_addr (modules/nginx.nix): ISAT puede confiar en esa
     # cabecera. Van juntos; no activar uno sin el otro.

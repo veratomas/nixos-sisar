@@ -4,15 +4,18 @@
 # Instalar SISAR en otro lugar es cambiar este archivo, nodes.nix (qué hosts y
 # con qué IP) y developers.nix (quién entra), más el hardware-configuration.nix
 # de cada host.
-{
+let
   # El dominio público (Cloudflare Tunnel → nginx en sisar-server).
   domain = "sisar.com.ar";
+in
+{
+  inherit domain;
   cloudflareTunnel = "7bdb2048-9b2d-4b18-b595-c19a88248131";
 
-  # Raíz pública de los links de KMZ que arma la API. Hoy una dirección de
-  # Tailscale; el sitio público ya sirve la misma ruta en https://${domain}/kmz
-  # (isat-publico.nix), así que es candidata a cambiar.
-  kmzBaseUrl = "https://sisar-server.tail7bbeb7.ts.net:10000/kmz";
+  # Los links que se mandan a los usuarios: los KMZ que arma la API (la ruta la
+  # sirve isat-publico.nix) y los del visualizador que arma ISAT.
+  kmzBaseUrl = "https://${domain}/kmz";
+  publicUrl = "https://${domain}";
 
   # El bot de Telegram con el que ISAT vincula cuentas.
   telegramBot = "@SISAR_CEDIAC_bot";
