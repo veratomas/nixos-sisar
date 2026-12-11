@@ -52,33 +52,50 @@
     ];
   };
 
-  # Límites por tier de usuario. El servidor los aplica al aceptar el job; el
-  # scheduler usa max_concurrent_jobs al despachar. TIENEN que coincidir, y por
-  # eso se declaran una sola vez. `workflows` es qué técnicas puede pedir cada
-  # tier (lo aplica el servidor; el scheduler solo acepta la clave): psi
-  # (MiaplPy) es la más cara, solo para pro; ifgram (un par) para todos.
-  userTiers = {
-    demo = {
-      max_aoi_km2 = 500;
-      max_time_range_days = 0;
-      max_concurrent_jobs = 1;
-      max_jobs_per_month = 3;
-      workflows = [ "dinsar" "sbas" "ifgram" ];
-    };
-    free = {
-      max_aoi_km2 = 2000;
-      max_time_range_days = 0;
-      max_concurrent_jobs = 2;
-      max_jobs_per_month = 10;
-      workflows = [ "dinsar" "sbas" "ifgram" ];
-    };
-    pro = {
+  # Límites por rol (SISAR 0.5.1, migración 0025), de menor a mayor: normal,
+  # pro, ultra, developer. Cada uno tiene al menos lo del anterior (el servidor
+  # lo controla al arrancar y no levanta si no). El admin no es un rol de acá:
+  # existe solo en ISAT. Los aplica solo el servidor, al aceptar el job.
+  # 0 = sin tope. Qué significa cada clave: server/config.toml de sisar.
+  userTiers = let
+    sinTope = {
       max_aoi_km2 = 0;
+      max_side_km = 0;
       max_time_range_days = 0;
-      max_concurrent_jobs = 5;
+      max_concurrent_jobs = 0;
       max_jobs_per_month = 0;
+      max_jobs_per_week = 0;
+      max_acquisitions = 0;
+      recent_acquisitions = true;
+      orbit_choice = true;
       workflows = [ "dinsar" "sbas" "psi" "ifgram" ];
+      sensors = [ "s1_burst" "saocom" "nisar" ];
     };
+  in {
+    # Zona de hasta 20 km de lado, 30 imágenes, 2 procesamientos por semana
+    # (lunes a domingo, hora argentina) y de a uno; nada del último año; sin
+    # elegir órbita ni psi (MiaplPy, la técnica más cara).
+    normal = sinTope // {
+      max_side_km = 20;
+      max_concurrent_jobs = 1;
+      max_jobs_per_week = 2;
+      max_acquisitions = 30;
+      recent_acquisitions = false;
+      orbit_choice = false;
+      workflows = [ "dinsar" "sbas" "ifgram" ];
+      sensors = [ "s1_burst" ];
+    };
+    # Hasta 60 km de lado y 60 imágenes (30 por defecto), 5 a la vez.
+    pro = sinTope // {
+      max_side_km = 60;
+      max_concurrent_jobs = 5;
+      max_acquisitions = 60;
+      sensors = [ "s1_burst" ];
+    };
+    # Sin topes, y otros satélites (SAOCOM, NISAR...). El bot todavía no
+    # ofrece ultra: el servidor ya lo acepta.
+    ultra = sinTope;
+    developer = sinTope;
   };
 
   # Contenido de workflows.toml.
