@@ -6,7 +6,7 @@
 #                        a /srv/sisar/backups/isat-uploads, junto al dump.
 #                 03:00  postgresqlBackup (postgresql-server.nix): la base
 #                        entera, esquemas public (SISAR) e isat (ISAT).
-#   sisar1        04:00  copia las dos cosas por NFS a su disco. Guarda 30
+#   sisar1        04:00  copia las dos cosas por NFS a su disco de sistema. Guarda 30
 #                        días de dumps; las subidas se acumulan, no se borran.
 #
 # Sin claves ni contraseñas nuevas: sisar1 lee /srv/sisar/backups como sisar,
@@ -22,10 +22,9 @@
 let
   host = config.networking.hostName;
   staging = "/srv/sisar/backups";
-  # shortcut: vive dentro del filesystem de jobs de sisar1 (exportado por NFS a
-  # los nodos; el scheduler sólo borra *.partial y .trash-*). Pasar a un
-  # montaje propio cuando se rehaga el layout de discos (fase 5).
-  dest = "/var/lib/sisar/jobs/.backups";
+  # En el disco de sistema de sisar1 (sda), no en el de jobs (sdb): otro disco
+  # físico, fuera del export NFS y de lo que limpia el scheduler.
+  dest = "/var/backups/sisar";
 in
 lib.mkMerge [
   (lib.mkIf (host == "sisar-server") {
@@ -45,14 +44,11 @@ lib.mkMerge [
   })
 
   (lib.mkIf (host == "sisar1") {
+    systemd.tmpfiles.rules = [ "d ${dest} 0700 sisar sisar-data -" ];
     systemd.services.sisar-backup = {
       description = "Copia el dump de la base y las subidas de ISAT al disco de sisar1";
       startAt = "*-*-* 04:00:00";
-      # Sin el disco montado, escribiría en el de sistema.
-      unitConfig.RequiresMountsFor = [
-        "/var/lib/sisar/jobs"
-        "/srv/sisar"
-      ];
+      unitConfig.RequiresMountsFor = "/srv/sisar";
       path = with pkgs; [
         rsync
         gzip
