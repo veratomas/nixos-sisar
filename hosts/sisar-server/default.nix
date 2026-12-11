@@ -18,6 +18,7 @@
     ../../modules/isat.nix
     ../../modules/isat-publico.nix
     ../../modules/cloudflared.nix
+    ../../modules/backups.nix
 
     # Único host con entorno gráfico: se usa como terminal de trabajo.
     ../../modules/plasma6.nix

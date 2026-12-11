@@ -16,6 +16,7 @@
     ../../modules/disco-nodo.nix
     ../../modules/storage-nodes.nix
     ../../modules/sisar-node.nix
+    ../../modules/backups.nix
   ];
 
   networking.hostName = "sisar1";
