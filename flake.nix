@@ -22,14 +22,14 @@
     #
     # El ref es explícito para que un cambio de rama por defecto en GitHub no
     # mueva lo que despliega esta configuración.
-    sisar.url = "git+ssh://git@github.com/veratomas/sisar?ref=0.5.0";
+    sisar.url = "git+ssh://git@github.com/veratomas/sisar?ref=0.5.1";
 
     # ISAT (página + servidor), desde GitHub como sisar y por el mismo motivo:
     # quien despliega necesita acceso de lectura al repo con su clave, y nada
     # más (ni un clon en algún home ni un alias de ssh). Para actualizar:
     # `nix flake update isat`. El módulo usa los pkgs de este host.
     isat = {
-      url = "git+ssh://git@github.com/NicoLanzarini/isat?ref=zarr-lector";
+      url = "git+ssh://git@github.com/NicoLanzarini/isat?ref=roles-0.5.1";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

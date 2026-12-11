@@ -28,16 +28,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1797010441,
-        "narHash": "sha256-hcJSFqHTI31lW63DsKTN6eOeH0czS4+2no1uzOZ6PkA=",
-        "ref": "zarr-lector",
-        "rev": "055ffdbebaf9349e67da7a8bdf7fbffd423013bc",
-        "revCount": 97,
+        "lastModified": 1797022926,
+        "narHash": "sha256-vy1BGaranIkSntrAWOGYNAvSxcWQwPH8L7HPVLjhUnw=",
+        "ref": "roles-0.5.1",
+        "rev": "abe1a5b82d14f51cb952d96a1f75235d3828b625",
+        "revCount": 98,
         "type": "git",
         "url": "ssh://git@github.com/NicoLanzarini/isat"
       },
       "original": {
-        "ref": "zarr-lector",
+        "ref": "roles-0.5.1",
         "type": "git",
         "url": "ssh://git@github.com/NicoLanzarini/isat"
       }
@@ -176,16 +176,16 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1797009912,
-        "narHash": "sha256-cKfGqDas5W0eHRKZ6EHoy4b0HS/crIlDfkX/3dD4Mho=",
-        "ref": "0.5.0",
-        "rev": "8544d566baa70081efc69c08de1e5e70f3e30227",
-        "revCount": 260,
+        "lastModified": 1797022930,
+        "narHash": "sha256-2/IfEU5UU1pwymjesp/F8l5K29FdUEO9M/6iwVgh7x0=",
+        "ref": "0.5.1",
+        "rev": "caece1468031b4c93ec6c4baaaa25f8c34d2cd6c",
+        "revCount": 264,
         "type": "git",
         "url": "ssh://git@github.com/veratomas/sisar"
       },
       "original": {
-        "ref": "0.5.0",
+        "ref": "0.5.1",
         "type": "git",
         "url": "ssh://git@github.com/veratomas/sisar"
       }
