@@ -11,6 +11,7 @@
 }:
 let
   developers = import ../developers.nix;
+  nodes = import ../nodes.nix;
   adminKeys = lib.concatMap (d: d.keys) (lib.attrValues (lib.filterAttrs (_: d: d.admin) developers));
 
   # shortcut: la clave compartida, cuya mitad privada está en
@@ -39,6 +40,11 @@ in
       PermitRootLogin = "prohibit-password";
     };
   };
+
+  programs.ssh.knownHosts = lib.mapAttrs (name: publicKey: {
+    inherit publicKey;
+    extraHostNames = [ (nodes.server // nodes.compute).${name} ];
+  }) nodes.hostKeys;
 
   users.users.root.openssh.authorizedKeys.keys = adminKeys ++ [ sharedKey ];
   users.users.sisar.openssh.authorizedKeys.keys = [ sharedKey ];
