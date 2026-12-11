@@ -18,12 +18,24 @@
     description = "Tomás Vera";
     uid = 1001;
     admin = true;
-    keys = [ ];
+    keys = [ "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIdn6mDpz8+4A/WRhgvlAPoS5dCW0Jl/r1DVJ4SqVRRf tvera" ];
   };
   bpalazzo = {
     description = "Benjamín Palazzo";
     uid = 1002;
     admin = true;
-    keys = [ ];
+    keys = [ "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA0orGoI1XHKV2E7W1nL0UoOHcXeltHwK+c2D5ZFLzTj bpalazzo" ];
+  };
+  nsivera = {
+    description = "Nahuel Sivera";
+    uid = 1003;
+    admin = true;
+    keys = [ "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFP8AcesW8CjQYqOFIfGaJMOhD3slXsubHsF4SU9ap86 nsivera" ];
+  };
+  nlanzarini = {
+    description = "Nicolás Lanzarini";
+    uid = 1004;
+    admin = true;
+    keys = [ "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHYal+vgLfX5mA60wNMl3m40qJKXJI1tZ3BbAGGcYPro nlanzarini" ];
   };
 }
