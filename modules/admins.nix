@@ -29,6 +29,5 @@
   # Grupo compartido para los datos exportados por NFS.
   users.groups.sisar-data.gid = 3000;
 
-  # Las claves de despliegue (colmena) se declaran en flake.nix -> deployKeys
-  # y se autorizan en modules/ssh.nix.
+  # Las claves (de la gente y de despliegue) salen de developers.nix: ssh.nix.
 }

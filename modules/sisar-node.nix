@@ -110,6 +110,10 @@ in
     oom.maxRetries = lib.mkDefault 4;
   };
 
+  # La contraseña de la base, fuera de cualquier home: sisar:sisar 0600 (sqlx
+  # ignora el archivo si es más abierto). Si no está, sqlx cae a ~/.pgpass.
+  systemd.services.sisar-scheduler.environment.PGPASSFILE = "/etc/sisar/pgpass";
+
   # Las imágenes las construye sisar-server; el nodo las baja antes de
   # arrancar el scheduler, y si no puede, no toma trabajo.
   services.sisar.images = {

@@ -7,10 +7,11 @@
   config,
   pkgs,
   lib,
-  adminKeys,
   ...
 }:
 let
+  admins = builtins.attrNames (lib.filterAttrs (_: d: d.admin) (import ../developers.nix));
+
   # Tiene que coincidir con hosts-lan.nix.
   lanCidr = "192.168.0.0/24";
   myIp = "192.168.0.241";
@@ -71,9 +72,9 @@ in
   };
 
   # Cuenta del sistema → rol `sisar`, para la línea `map=sisar-admins`.
-  # Los mismos administradores que modules/sisar-admins.nix.
+  # Los admins de developers.nix, más `sisar` (los servicios).
   services.postgresql.identMap = lib.concatMapStrings (u: "sisar-admins ${u} sisar\n") (
-    [ "sisar" ] ++ builtins.attrNames adminKeys
+    [ "sisar" ] ++ admins
   );
 
   # ── Esperar la IP de la LAN antes de arrancar ──────────────────────────────

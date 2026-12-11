@@ -13,7 +13,7 @@
     ./hosts-lan.nix
     ./ssh.nix
     ./admins.nix
-    ./users.nix
+    ./developers.nix
     ./sisar-admins.nix
     ./locale.nix
     ./docker.nix

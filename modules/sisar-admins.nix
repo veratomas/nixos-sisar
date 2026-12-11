@@ -4,12 +4,9 @@
 # su propia cuenta —y quede su nombre en admin_actions— en vez de compartir
 # `sisar`:
 #
-#   - el grupo sisar-admins (sisar, tvera, bpalazzo);
-#   - systemd-journal, para leer el journal de las unidades del sistema;
-#   - la clave SSH de cada uno en su propia cuenta, en todos los hosts: la
-#     consola corre en sisar-server y desde ahí consulta los nodos por SSH, así
-#     que la clave que cuenta es la que el administrador tiene EN sisar-server
-#     (~/.ssh) o la de un agente reenviado (ssh -A), no la de su notebook;
+#   - el grupo sisar-admins y systemd-journal (para leer el journal de las
+#     unidades del sistema): los developers con admin = true los reciben en
+#     developers.nix, junto con su clave SSH en todos los hosts;
 #   - una regla de polkit que deja a sisar-admins hacer `systemctl restart` de
 #     las unidades con `restart = "systemctl"` en sisar-cluster.nix, y de
 #     ninguna otra. No es sudo: no da nada más que eso.
@@ -18,13 +15,13 @@
 # porque sólo existe en sisar-server.
 {
   lib,
-  adminKeys,
   ...
 }:
 let
   cluster = import ../sisar-cluster.nix;
 
-  admins = [ "sisar" ] ++ builtins.attrNames adminKeys;
+  # Los developers con admin = true ya reciben el grupo en developers.nix.
+  admins = [ "sisar" ];
 
   restartable = map (u: "${u.name}.service") (
     builtins.filter (u: (u.restart or "no") == "systemctl") (
@@ -35,17 +32,14 @@ in
 {
   users.groups.sisar-admins = { };
 
-  # mkMerge, not `//`: `//` is shallow, and tvera's keys would replace his
-  # groups instead of joining them.
-  users.users = lib.mkMerge [
-    (lib.genAttrs admins (_: {
-      extraGroups = [
-        "sisar-admins"
-        "systemd-journal"
-      ];
-    }))
-    (lib.mapAttrs (_: keys: { openssh.authorizedKeys.keys = keys; }) adminKeys)
-  ];
+  # shortcut: `sisar` sigue siendo admin mientras la gente entre con esa
+  # cuenta; se le saca en el corte de la fase 2 (cuenta de servicio).
+  users.users = lib.genAttrs admins (_: {
+    extraGroups = [
+      "sisar-admins"
+      "systemd-journal"
+    ];
+  });
 
   security.polkit.enable = true;
   security.polkit.extraConfig = ''
