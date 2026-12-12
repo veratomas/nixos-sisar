@@ -28,16 +28,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1797095517,
-        "narHash": "sha256-F7YkP/AGmsZ26WDuUcwGT2NHKWlYrBrF+PBfjmv212c=",
-        "ref": "roles-0.5.1",
-        "rev": "7c257f966f36867d5e0b6ba859add201d0324267",
-        "revCount": 102,
+        "lastModified": 1797097454,
+        "narHash": "sha256-S0Z49hzveeOdaL7LPT4j/14wF7obuA7wZprLnRTP7qs=",
+        "ref": "RAM-optimization",
+        "rev": "1bade13973eb6362f09f0b6d391e86efa0c3fc43",
+        "revCount": 104,
         "type": "git",
         "url": "ssh://git@github.com/NicoLanzarini/isat"
       },
       "original": {
-        "ref": "roles-0.5.1",
+        "ref": "RAM-optimization",
         "type": "git",
         "url": "ssh://git@github.com/NicoLanzarini/isat"
       }
