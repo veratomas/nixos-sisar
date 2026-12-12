@@ -29,7 +29,7 @@
     # más (ni un clon en algún home ni un alias de ssh). Para actualizar:
     # `nix flake update isat`. El módulo usa los pkgs de este host.
     isat = {
-      url = "git+ssh://git@github.com/NicoLanzarini/isat?ref=RAM-optimization";
+      url = "git+ssh://git@github.com/NicoLanzarini/isat?ref=roles-0.5.1";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
