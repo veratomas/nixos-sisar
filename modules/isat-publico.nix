@@ -10,8 +10,9 @@
 #
 # Es una copia ENDURECIDA del sitio de adentro (sisar.com.ar, en la LAN y la
 # tailnet), que sigue igual:
-#   - /panel y /api/admin/ no existen desde afuera: la administración se hace
-#     entrando por la LAN o por Tailscale, nunca por la dirección pública.
+#   - /panel y /api/admin/ existen también desde afuera (desde el 2026-12-11,
+#     ISAT 0006), con tope propio, confirmación en Telegram de lo grave,
+#     avisos a los admins y Cloudflare Access delante (ver más abajo).
 #   - Los POST de ingreso (/api/auth/: pedir un ingreso por Telegram, pegar
 #     un token del bot) admiten pocos intentos por minuto y por dirección; la
 #     API entera tiene un tope contra inundaciones. La llave maestra
@@ -90,6 +91,8 @@ in
       }
       limit_req_zone $isat_ingreso_clave zone=isat_login:10m rate=6r/m;
       limit_req_zone $binary_remote_addr zone=isat_api:10m rate=100r/s;
+      # La administración (0006): pocos pedidos por persona.
+      limit_req_zone $binary_remote_addr zone=isat_admin:10m rate=10r/s;
       limit_req_status 429;
 
       # HSTS sólo si el cliente llegó por HTTPS (Cloudflare manda
@@ -149,9 +152,30 @@ in
         '' + seguridad;
       };
 
-      # Lo que desde afuera no existe.
-      locations."^~ /api/admin/".return = "404";
-      locations."^~ /panel".return = "404";
+      # La administración, también desde afuera (ISAT 0006, 2026-12-11). Los
+      # permisos los controla ISAT en cada pedido; lo grave (dar o quitar
+      # admin, dar developer, bloquear) además se confirma con un botón en el
+      # bot desde el Telegram de quien lo pidió, y cada admin recibe por el
+      # bot quién entró con rango admin o developer y cada cambio de rango.
+      # Encima, Cloudflare Access (configurado en Cloudflare, no acá) pide un
+      # login propio antes de /api/admin, /panel y /configuracion.html.
+      # Un tope propio, más estricto que el de la API: el panel hace pocos
+      # pedidos, y una prueba automática se frena enseguida.
+      locations."^~ /api/admin/" = {
+        proxyPass = backend;
+        extraConfig = ''
+          limit_req zone=isat_admin burst=40 nodelay;
+          proxy_request_buffering off;
+          proxy_read_timeout 600s;
+          proxy_send_timeout 600s;
+        '' + cabecerasBackend;
+      };
+      locations."^~ /panel" = {
+        proxyPass = backend;
+        extraConfig = ''
+          limit_req zone=isat_admin burst=40 nodelay;
+        '' + seguridad + cabecerasBackend;
+      };
       # En producción ISAT ni la habilita (se niega a arrancar con
       # ISAT_LLAVE_MAESTRA); acá se cierra igual.
       locations."^~ /api/auth/llave".return = "404";
