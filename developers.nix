@@ -18,7 +18,10 @@
     description = "Tomás Vera";
     uid = 1001;
     admin = true;
-    keys = [ "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIdn6mDpz8+4A/WRhgvlAPoS5dCW0Jl/r1DVJ4SqVRRf tvera" ];
+    keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIdn6mDpz8+4A/WRhgvlAPoS5dCW0Jl/r1DVJ4SqVRRf tvera"
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGkIwE+AMpCVimyLlMZnxhBf/WBfv8DQ7FVXXa0uPxf3 tvera@sisar-server"
+       ];
   };
   bpalazzo = {
     description = "Benjamín Palazzo";
