@@ -28,11 +28,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797031420,
-        "narHash": "sha256-8SELIXFa6zuWuQ6p3Dz3+VaT92cArRraLgjw/NZmV1Q=",
+        "lastModified": 1797094417,
+        "narHash": "sha256-bFhi6a79rOIocmKPKX5Hmjcl1QYhLHkyv4YIHu14RmE=",
         "ref": "roles-0.5.1",
-        "rev": "a61c3223ace4d8b7b2d0d645752556440204fb3c",
-        "revCount": 99,
+        "rev": "6bac9a463eb599b7ab83a9d6e64905a38499ad23",
+        "revCount": 100,
         "type": "git",
         "url": "ssh://git@github.com/NicoLanzarini/isat"
       },
