@@ -96,6 +96,14 @@
       max_concurrent_jobs = 5;
       max_acquisitions = 60;
       custom_config = false;
+      # /config y opciones avanzadas acotados: solo la red de ISCE2 y la
+      # pasada. Hasta 3 conexiones, coherencia mínima hasta 0,4 y la
+      # proporción de Delaunay hasta la de por defecto. Sin looks, MintPy,
+      # cantidad de imágenes, zona ni fechas puntuales.
+      limited_config = {
+        connections_max = 3;
+        min_date_coherence_max = 0.4;
+      };
       sensors = [ "s1_burst" ];
     };
     # Sin topes, y otros satélites (SAOCOM, NISAR...). El bot todavía no
