@@ -12,6 +12,7 @@
     ../modules/nginx.nix
     ../modules/isat.nix
     ../modules/isat-publico.nix
+    ../modules/graphify.nix
     ../modules/cloudflared.nix
     ../modules/backups.nix
   ];

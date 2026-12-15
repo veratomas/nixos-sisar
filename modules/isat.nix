@@ -65,6 +65,17 @@
         mkdir -p $out/data
         printf '{"commit":"%s","rama":"zarr-lector","fecha":"%s"}\n' \
           ${commit} ${fecha} > $out/data/build.json
+        # El grafo de SISAR de la portada (js/grafo.js), sacado del de
+        # modules/graphify.nix: sólo la forma. `c` es la comunidad de cada
+        # nodo y `e` las aristas como pares de índices, uno detrás del otro.
+        # Ni nombres ni rutas: la página es pública.
+        ${pkgs.jq}/bin/jq -c '
+          .nodes as $n
+          | (reduce range($n | length) as $i ({}; .[$n[$i].id] = $i)) as $ix
+          | { c: [$n[].community],
+              e: [.links[] | [$ix[.source], $ix[.target]]
+                  | select(.[0] != null and .[1] != null and .[0] != .[1])[]] }
+        ' ${config.sisar.grafos.sisar}/graph.json > $out/data/grafo.json
         # `?v=<commit>` en los css/js de cada página: Cloudflare les pone 4 h de
         # caché en el navegador (pisa el no-cache de nginx), y sin esto se veía
         # el HTML nuevo con el JS viejo (2026-12-10). Con la versión en la URL,
