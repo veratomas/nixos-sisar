@@ -68,6 +68,10 @@
       max_acquisitions = 0;
       recent_acquisitions = true;
       orbit_choice = true;
+      # Elegir el procesamiento: las opciones avanzadas de la Mini App y el
+      # archivo de /config (looks, red, MintPy). Ultra, developer y, aunque su
+      # rol no lo tenga, los admins de ISAT.
+      custom_config = true;
       workflows = [ "dinsar" "sbas" "psi" "ifgram" ];
       sensors = [ "s1_burst" "saocom" "nisar" ];
     };
@@ -82,6 +86,7 @@
       max_acquisitions = 30;
       recent_acquisitions = false;
       orbit_choice = false;
+      custom_config = false;
       workflows = [ "dinsar" "sbas" "ifgram" ];
       sensors = [ "s1_burst" ];
     };
@@ -90,6 +95,7 @@
       max_side_km = 60;
       max_concurrent_jobs = 5;
       max_acquisitions = 60;
+      custom_config = false;
       sensors = [ "s1_burst" ];
     };
     # Sin topes, y otros satélites (SAOCOM, NISAR...). El bot todavía no
