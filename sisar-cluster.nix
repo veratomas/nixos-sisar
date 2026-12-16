@@ -90,11 +90,11 @@
       workflows = [ "dinsar" "sbas" "ifgram" ];
       sensors = [ "s1_burst" ];
     };
-    # Hasta 60 km de lado y 60 imágenes (30 por defecto), 5 a la vez.
+    # Hasta 60 km de lado y 30 imágenes, 5 a la vez.
     pro = sinTope // {
       max_side_km = 60;
       max_concurrent_jobs = 5;
-      max_acquisitions = 60;
+      max_acquisitions = 30;
       custom_config = false;
       # /config y opciones avanzadas acotados: solo la red de ISCE2 y la
       # pasada. Hasta 3 conexiones, coherencia mínima hasta 0,4 y la
