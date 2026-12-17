@@ -58,6 +58,9 @@
   # existe solo en ISAT. Los aplica solo el servidor, al aceptar el job.
   # 0 = sin tope. Qué significa cada clave: server/config.toml de sisar.
   userTiers = let
+    # psi (MiaplPy) es la técnica más cara: solo developer (y los admins de
+    # ISAT, que en SISAR son developer).
+    sinPsi = [ "dinsar" "sbas" "ifgram" ];
     sinTope = {
       max_aoi_km2 = 0;
       max_side_km = 0;
@@ -78,7 +81,7 @@
   in {
     # Zona de hasta 20 km de lado, 30 imágenes, 2 procesamientos por semana
     # (lunes a domingo, hora argentina) y de a uno; nada del último año; sin
-    # elegir órbita ni psi (MiaplPy, la técnica más cara).
+    # elegir órbita.
     normal = sinTope // {
       max_side_km = 20;
       max_concurrent_jobs = 1;
@@ -87,7 +90,7 @@
       recent_acquisitions = false;
       orbit_choice = false;
       custom_config = false;
-      workflows = [ "dinsar" "sbas" "ifgram" ];
+      workflows = sinPsi;
       sensors = [ "s1_burst" ];
     };
     # Hasta 60 km de lado y 30 imágenes, 5 a la vez.
@@ -104,11 +107,12 @@
         connections_max = 3;
         min_date_coherence_max = 0.4;
       };
+      workflows = sinPsi;
       sensors = [ "s1_burst" ];
     };
     # Sin topes, y otros satélites (SAOCOM, NISAR...). El bot todavía no
     # ofrece ultra: el servidor ya lo acepta.
-    ultra = sinTope;
+    ultra = sinTope // { workflows = sinPsi; };
     developer = sinTope;
   };
 
