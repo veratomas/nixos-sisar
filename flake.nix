@@ -104,18 +104,20 @@
       # deja a los nodos en el commit anterior, y un nodo sólo está fuera de
       # servicio lo que tarda el pull.
       #
-      # Los nodos van de a uno y drenados. El apply reinicia sisar-scheduler
-      # (su config lleva el tag de las imágenes, que cambia con cada commit) y
-      # el scheduler nuevo no adopta los contenedores del anterior: siguen
-      # corriendo sin nadie que renueve su lease, a los 90 s la tarea vuelve a
-      # ser reclamable y otro nodo la arranca de nuevo sobre el mismo work_dir
-      # mientras la vieja sigue escribiendo. Por eso cada nodo se drena, se
-      # espera a que no tenga tareas corriendo, se aplica, se espera a que el
-      # scheduler nuevo se registre con el commit nuevo y se lo devuelve al modo
-      # que tenía. Un nodo con una etapa larga (phase_linking tarda días)
-      # demora el deploy de ese nodo, no el procesamiento: los libres van
-      # primero. Por la misma razón un `colmena apply --on @client` a secas NO
-      # es seguro con jobs corriendo.
+      # Sin opciones, los nodos se aplican todos juntos (`colmena apply --on
+      # @client`). Eso NO es seguro con tareas corriendo: el apply reinicia
+      # sisar-scheduler (su config lleva el tag de las imágenes, que cambia con
+      # cada commit) y el scheduler nuevo no adopta los contenedores del
+      # anterior; siguen corriendo sin nadie que renueve su lease, a los 90 s
+      # la tarea vuelve a ser reclamable y otro nodo la arranca de nuevo sobre
+      # el mismo work_dir mientras la vieja sigue escribiendo. Si hay tareas
+      # corriendo, el script lo avisa antes de aplicar.
+      #
+      # Con --drain, los nodos van de a uno: cada uno se drena, se espera a que
+      # no tenga tareas corriendo, se aplica, se espera a que el scheduler nuevo
+      # se registre con el commit nuevo y se lo devuelve al modo que tenía. Un
+      # nodo con una etapa larga (phase_linking tarda días) demora el deploy de
+      # ese nodo, no el procesamiento: los libres van primero.
       sisarDeploy = pkgs.writeShellApplication {
         name = "sisar-deploy";
         runtimeInputs = [
@@ -125,8 +127,31 @@
           pkgs.postgresql
         ];
         text = ''
+          usage() {
+            echo "uso: sisar-deploy [--drain]"
+            echo
+            echo "  --drain  nodos de a uno: drenar, esperar 0 tareas corriendo, aplicar,"
+            echo "           esperar el commit nuevo y volver al modo anterior. Necesario"
+            echo "           para no romper tareas que estén corriendo."
+          }
+          drain=0
+          for arg in "$@"; do
+            case "$arg" in
+              --drain) drain=1 ;;
+              -h|--help) usage; exit 0 ;;
+              *) echo "sisar-deploy: opción desconocida: $arg" >&2; usage >&2; exit 2 ;;
+            esac
+          done
+
           server="root@${lan.sisar-server}"
           tag="$(nix eval --raw .#nixosConfigurations.sisar-server.config.services.sisar.images.tag)"
+          q() { psql -X -q -At -v ON_ERROR_STOP=1 "$@"; }
+
+          # Con --drain hace falta la base: mejor saberlo antes de tocar nada.
+          if [ "$drain" = 1 ] && ! q -c "SELECT 1" >/dev/null; then
+            echo "sisar-deploy: --drain necesita la base (PGHOST/PGUSER/.pgpass); no se tocó nada" >&2
+            exit 1
+          fi
 
           echo "==> 1/3 sisar-server: registry y build de $tag"
           colmena apply --on @server
@@ -152,10 +177,26 @@
             sleep 60
           done
 
+          if [ "$drain" = 0 ]; then
+            echo "==> 3/3 nodos de cómputo, todos juntos (sin --drain)"
+            if busy="$(q -c "
+                SELECT string_agg(claimed_by || ': ' || n, ', ' ORDER BY claimed_by) FROM (
+                  SELECT claimed_by, count(*) AS n FROM tasks
+                  WHERE state = 'running' AND claimed_by IS NOT NULL GROUP BY claimed_by) s" 2>/dev/null)"; then
+              if [ -n "$busy" ]; then
+                echo "AVISO: hay tareas corriendo ($busy); el reinicio del scheduler" >&2
+                echo "       las deja huérfanas y pueden repetirse. Para evitarlo: sisar-deploy --drain" >&2
+              fi
+            else
+              echo "AVISO: sin acceso a la base, no se pudo ver si hay tareas corriendo" >&2
+            fi
+            colmena apply --on @client
+            exit 0
+          fi
+
           echo "==> 3/3 nodos de cómputo, de a uno y drenados"
           rev="''${tag##*-}"
           actor="sisar-deploy ($(id -un))"
-          q() { psql -X -q -At -v ON_ERROR_STOP=1 "$@"; }
           running() {
             q -v n="$1" <<< "SELECT count(*) FROM tasks WHERE state = 'running' AND claimed_by = :'n'"
           }
@@ -170,11 +211,6 @@
                   jsonb_build_object('action', 'mode', 'node', :'n', 'from', :'from', 'to', :'to'), 'ok');
           COMMIT;
           SQL
-          }
-
-          q -c "SELECT 1" >/dev/null || {
-            echo "sisar-deploy: sin acceso a la base (PGHOST/PGUSER/.pgpass); los nodos no se tocaron" >&2
-            exit 1
           }
 
           # Los que tienen menos tareas corriendo, primero.
