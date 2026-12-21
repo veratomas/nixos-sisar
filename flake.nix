@@ -98,6 +98,11 @@
       # nodes.nix, igual que hostNames.
       lan = nodes.server // nodes.compute;
 
+      # "sisar1=192.168.0.242 sisar2=…", para los loops de sisar-deploy.
+      computeNodes = pkgs.lib.concatStringsSep " " (
+        pkgs.lib.mapAttrsToList (name: ip: "${name}=${ip}") nodes.compute
+      );
+
       # El deploy completo, en el orden que piden las imágenes: primero
       # sisar-server, que construye y sube las del commit nuevo; después los
       # nodos, que las bajan antes de arrancar el scheduler. Así un build roto
@@ -105,13 +110,13 @@
       # servicio lo que tarda el pull.
       #
       # El switch no reinicia sisar-scheduler (restartIfChanged = false en el
-      # módulo de sisar): matarlo con tareas corriendo deja sus contenedores sin
-      # lease y otro scheduler rehace la tarea. Después del apply, este script
-      # pide el reinicio por la base a cada nodo que sigue en otro commit, lo
-      # mismo que `restart <nodo> sisar-scheduler` en sisar-tui: el nodo deja
-      # de reclamar, espera a no tener contenedores y sale, y systemd lo arranca
-      # con la unidad nueva. No espera a que terminen: un nodo con una etapa
-      # larga (phase_linking tarda días) se actualiza cuando termina.
+      # módulo de sisar): lo arrancaría recién después del pull de las imágenes
+      # nuevas, minutos, y el lease de sus tareas dura 90 s. Este script lo
+      # reinicia en cada nodo después del apply, con el pull ya hecho: son
+      # segundos. Con tareas corriendo es seguro y no hay drain: el scheduler
+      # nuevo retoma los contenedores que dejó el anterior antes de reclamar
+      # nada (adopt_left_containers, sisar a partir de este cambio) y el nodo
+      # sigue tomando trabajo.
       sisarDeploy = pkgs.writeShellApplication {
         name = "sisar-deploy";
         runtimeInputs = [
@@ -160,34 +165,41 @@
           echo "==> 3/3 nodos de cómputo"
           colmena apply --on @client
 
-          # Reinicio por la base de cada nodo que no está en $rev y no tiene ya
-          # un pedido pendiente, con su fila de auditoría como la de sisar-tui.
-          # El que ya está en $rev (arrancó después del apply) no lo necesita.
-          echo "==> pidiendo el reinicio de los schedulers en otro commit"
-          q -v rev="$rev" -v actor="sisar-deploy ($(id -un))" -v tag="$tag" <<'SQL'
-          WITH asked AS (
-            UPDATE nodes SET restart_requested_at = now(), restart_requested_by = :'actor'
-             WHERE rev IS DISTINCT FROM :'rev' AND restart_requested_at IS NULL
-            RETURNING node_id
-          )
-          INSERT INTO admin_actions (actor, command, target, reason, effect, outcome)
-          SELECT :'actor', 'restart', node_id, 'sisar-deploy ' || :'tag',
-                 jsonb_build_object('action', 'restart', 'node', node_id), 'ok'
-            FROM asked;
-          SQL
-
-          q -v rev="$rev" <<'SQL' | while IFS='|' read -r node node_rev busy; do
-          SELECT n.node_id, coalesce(n.rev, '?'),
-                 (SELECT count(*) FROM tasks t WHERE t.state = 'running' AND t.claimed_by = n.node_id)
-            FROM nodes n ORDER BY n.node_id;
-          SQL
+          # Reinicio inmediato del scheduler de cada nodo que no está en $rev:
+          # el pull ya terminó, así que vuelve en segundos y retoma los
+          # contenedores del proceso anterior antes de que venza su lease.
+          echo "==> reiniciando los schedulers (retoman lo que está corriendo)"
+          since="$(date '+%Y-%m-%d %H:%M:%S')"
+          for entry in ${computeNodes}; do
+            node="''${entry%%=*}" ip="''${entry#*=}"
+            node_rev="$(q -v n="$node" <<< "SELECT coalesce(rev, '-') FROM nodes WHERE node_id = :'n'")"
             if [ "$node_rev" = "$rev" ]; then
-              echo "    $node: en $rev"
-            elif [ "$busy" = 0 ]; then
-              echo "    $node: en $node_rev, se reinicia en el próximo poll"
-            else
-              echo "    $node: en $node_rev, termina sus $busy tarea(s) y se reinicia (no toma nuevas)"
+              echo "    $node: ya en $rev"
+              continue
             fi
+            ssh -o BatchMode=yes "root@$ip" systemctl restart sisar-scheduler &
+          done
+          wait
+
+          # Cada uno se registra con el commit nuevo en cuanto arranca.
+          deadline=$((SECONDS + 120))
+          until [ "$(q -v rev="$rev" <<< "SELECT count(*) FROM nodes WHERE rev IS DISTINCT FROM :'rev'")" = 0 ]; do
+            [ "$SECONDS" -lt "$deadline" ] || {
+              echo "sisar-deploy: hay nodos que no volvieron con $rev en 2 min:" >&2
+              q -v rev="$rev" <<< "SELECT node_id || ' en ' || coalesce(rev, '?') FROM nodes WHERE rev IS DISTINCT FROM :'rev'" >&2
+              exit 1
+            }
+            sleep 3
+          done
+
+          for entry in ${computeNodes}; do
+            node="''${entry%%=*}" ip="''${entry#*=}"
+            adopted="$(ssh -o BatchMode=yes "root@$ip" journalctl -u sisar-scheduler --since "'$since'" -o cat --no-pager \
+              | grep -v -e 'not adopting' | grep -c -e 'adopting a container' || true)"
+            refused="$(ssh -o BatchMode=yes "root@$ip" journalctl -u sisar-scheduler --since "'$since'" -o cat --no-pager \
+              | grep -e 'not adopting' || true)"
+            echo "    $node: en $rev, $adopted contenedor(es) retomado(s)"
+            [ -z "$refused" ] || while IFS= read -r line; do echo "      $line"; done <<< "$refused"
           done
         '';
       };
