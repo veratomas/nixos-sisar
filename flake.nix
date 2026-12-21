@@ -104,15 +104,25 @@
       # deja a los nodos en el commit anterior, y un nodo sólo está fuera de
       # servicio lo que tarda el pull.
       #
-      # Un `colmena apply` a secas también es seguro: los nodos no toman
-      # trabajo hasta que estén las imágenes, y sisar-scheduler-retry los
-      # levanta después. Sólo es más ruidoso y más lento.
+      # Los nodos van de a uno y drenados. El apply reinicia sisar-scheduler
+      # (su config lleva el tag de las imágenes, que cambia con cada commit) y
+      # el scheduler nuevo no adopta los contenedores del anterior: siguen
+      # corriendo sin nadie que renueve su lease, a los 90 s la tarea vuelve a
+      # ser reclamable y otro nodo la arranca de nuevo sobre el mismo work_dir
+      # mientras la vieja sigue escribiendo. Por eso cada nodo se drena, se
+      # espera a que no tenga tareas corriendo, se aplica, se espera a que el
+      # scheduler nuevo se registre con el commit nuevo y se lo devuelve al modo
+      # que tenía. Un nodo con una etapa larga (phase_linking tarda días)
+      # demora el deploy de ese nodo, no el procesamiento: los libres van
+      # primero. Por la misma razón un `colmena apply --on @client` a secas NO
+      # es seguro con jobs corriendo.
       sisarDeploy = pkgs.writeShellApplication {
         name = "sisar-deploy";
         runtimeInputs = [
           inputs.colmena.packages.${system}.colmena
           pkgs.openssh
           pkgs.coreutils
+          pkgs.postgresql
         ];
         text = ''
           server="root@${lan.sisar-server}"
@@ -142,8 +152,84 @@
             sleep 60
           done
 
-          echo "==> 3/3 nodos de cómputo"
-          colmena apply --on @client
+          echo "==> 3/3 nodos de cómputo, de a uno y drenados"
+          rev="''${tag##*-}"
+          actor="sisar-deploy ($(id -un))"
+          q() { psql -X -q -At -v ON_ERROR_STOP=1 "$@"; }
+          running() {
+            q -v n="$1" <<< "SELECT count(*) FROM tasks WHERE state = 'running' AND claimed_by = :'n'"
+          }
+          set_mode() { # nodo, modo nuevo, modo anterior
+            q -v n="$1" -v to="$2" -v from="$3" -v actor="$actor" -v tag="$tag" <<'SQL'
+          BEGIN;
+          UPDATE nodes SET mode = :'to', mode_reason = 'sisar-deploy ' || :'tag', mode_by = :'actor'
+           WHERE node_id = :'n';
+          INSERT INTO admin_actions (actor, command, target, reason, effect, outcome)
+          VALUES (:'actor', CASE WHEN :'to' = 'draining' THEN 'drain' ELSE 'undrain' END, :'n',
+                  'sisar-deploy ' || :'tag',
+                  jsonb_build_object('action', 'mode', 'node', :'n', 'from', :'from', 'to', :'to'), 'ok');
+          COMMIT;
+          SQL
+          }
+
+          q -c "SELECT 1" >/dev/null || {
+            echo "sisar-deploy: sin acceso a la base (PGHOST/PGUSER/.pgpass); los nodos no se tocaron" >&2
+            exit 1
+          }
+
+          # Los que tienen menos tareas corriendo, primero.
+          mapfile -t order < <(q -c "
+            SELECT n.node_id FROM nodes n
+            ORDER BY (SELECT count(*) FROM tasks t WHERE t.state = 'running' AND t.claimed_by = n.node_id),
+                     n.node_id")
+
+          current="" prev=""
+          restore() {
+            if [ -n "$current" ] && [ "$prev" != draining ]; then
+              echo "sisar-deploy: interrumpido; $current vuelve a $prev" >&2
+              set_mode "$current" "$prev" draining || true
+            fi
+          }
+          trap restore EXIT
+
+          for node in "''${order[@]}"; do
+            prev="$(q -v n="$node" <<< "SELECT mode FROM nodes WHERE node_id = :'n'")"
+            current="$node"
+            [ "$prev" = draining ] || set_mode "$node" draining "$prev"
+            echo "--> $node: drenando (estaba $prev)"
+
+            # Dos lecturas en 0 separadas por un poll: una tarea reclamada
+            # justo antes del cambio de modo aparece como running después.
+            zeros=0 last=""
+            while [ "$zeros" -lt 2 ]; do
+              n="$(running "$node")"
+              if [ "$n" = 0 ]; then
+                zeros=$((zeros + 1))
+              else
+                zeros=0
+                [ "$n" = "$last" ] || echo "    $node: $n tarea(s) corriendo, esperando ($(date +%H:%M))"
+              fi
+              last="$n"
+              sleep 30
+            done
+
+            echo "--> $node: colmena apply"
+            colmena apply --on "$node"
+
+            deadline=$((SECONDS + 3600))
+            until [ "$(q -v n="$node" <<< "SELECT rev FROM nodes WHERE node_id = :'n'")" = "$rev" ]; do
+              [ "$SECONDS" -lt "$deadline" ] || {
+                echo "sisar-deploy: $node no se registró con $rev en 1 h; queda drenado" >&2
+                current=""
+                exit 1
+              }
+              sleep 15
+            done
+
+            [ "$prev" = draining ] || set_mode "$node" "$prev" draining
+            current=""
+            echo "--> $node: en $rev, de vuelta a $prev"
+          done
         '';
       };
     in
