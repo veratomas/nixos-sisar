@@ -104,20 +104,14 @@
       # deja a los nodos en el commit anterior, y un nodo sólo está fuera de
       # servicio lo que tarda el pull.
       #
-      # Sin opciones, los nodos se aplican todos juntos (`colmena apply --on
-      # @client`). Eso NO es seguro con tareas corriendo: el apply reinicia
-      # sisar-scheduler (su config lleva el tag de las imágenes, que cambia con
-      # cada commit) y el scheduler nuevo no adopta los contenedores del
-      # anterior; siguen corriendo sin nadie que renueve su lease, a los 90 s
-      # la tarea vuelve a ser reclamable y otro nodo la arranca de nuevo sobre
-      # el mismo work_dir mientras la vieja sigue escribiendo. Si hay tareas
-      # corriendo, el script lo avisa antes de aplicar.
-      #
-      # Con --drain, los nodos van de a uno: cada uno se drena, se espera a que
-      # no tenga tareas corriendo, se aplica, se espera a que el scheduler nuevo
-      # se registre con el commit nuevo y se lo devuelve al modo que tenía. Un
-      # nodo con una etapa larga (phase_linking tarda días) demora el deploy de
-      # ese nodo, no el procesamiento: los libres van primero.
+      # El switch no reinicia sisar-scheduler (restartIfChanged = false en el
+      # módulo de sisar): matarlo con tareas corriendo deja sus contenedores sin
+      # lease y otro scheduler rehace la tarea. Después del apply, este script
+      # pide el reinicio por la base a cada nodo que sigue en otro commit, lo
+      # mismo que `restart <nodo> sisar-scheduler` en sisar-tui: el nodo deja
+      # de reclamar, espera a no tener contenedores y sale, y systemd lo arranca
+      # con la unidad nueva. No espera a que terminen: un nodo con una etapa
+      # larga (phase_linking tarda días) se actualiza cuando termina.
       sisarDeploy = pkgs.writeShellApplication {
         name = "sisar-deploy";
         runtimeInputs = [
@@ -127,31 +121,17 @@
           pkgs.postgresql
         ];
         text = ''
-          usage() {
-            echo "uso: sisar-deploy [--drain]"
-            echo
-            echo "  --drain  nodos de a uno: drenar, esperar 0 tareas corriendo, aplicar,"
-            echo "           esperar el commit nuevo y volver al modo anterior. Necesario"
-            echo "           para no romper tareas que estén corriendo."
-          }
-          drain=0
-          for arg in "$@"; do
-            case "$arg" in
-              --drain) drain=1 ;;
-              -h|--help) usage; exit 0 ;;
-              *) echo "sisar-deploy: opción desconocida: $arg" >&2; usage >&2; exit 2 ;;
-            esac
-          done
-
           server="root@${lan.sisar-server}"
           tag="$(nix eval --raw .#nixosConfigurations.sisar-server.config.services.sisar.images.tag)"
+          rev="''${tag##*-}"
           q() { psql -X -q -At -v ON_ERROR_STOP=1 "$@"; }
 
-          # Con --drain hace falta la base: mejor saberlo antes de tocar nada.
-          if [ "$drain" = 1 ] && ! q -c "SELECT 1" >/dev/null; then
-            echo "sisar-deploy: --drain necesita la base (PGHOST/PGUSER/.pgpass); no se tocó nada" >&2
+          # El reinicio de los schedulers se pide por la base: sin acceso, mejor
+          # saberlo antes de tocar nada.
+          q -c "SELECT 1" >/dev/null || {
+            echo "sisar-deploy: sin acceso a la base (PGHOST/PGUSER/.pgpass); no se tocó nada" >&2
             exit 1
-          fi
+          }
 
           echo "==> 1/3 sisar-server: registry y build de $tag"
           colmena apply --on @server
@@ -177,94 +157,37 @@
             sleep 60
           done
 
-          if [ "$drain" = 0 ]; then
-            echo "==> 3/3 nodos de cómputo, todos juntos (sin --drain)"
-            if busy="$(q -c "
-                SELECT string_agg(claimed_by || ': ' || n, ', ' ORDER BY claimed_by) FROM (
-                  SELECT claimed_by, count(*) AS n FROM tasks
-                  WHERE state = 'running' AND claimed_by IS NOT NULL GROUP BY claimed_by) s" 2>/dev/null)"; then
-              if [ -n "$busy" ]; then
-                echo "AVISO: hay tareas corriendo ($busy); el reinicio del scheduler" >&2
-                echo "       las deja huérfanas y pueden repetirse. Para evitarlo: sisar-deploy --drain" >&2
-              fi
-            else
-              echo "AVISO: sin acceso a la base, no se pudo ver si hay tareas corriendo" >&2
-            fi
-            colmena apply --on @client
-            exit 0
-          fi
+          echo "==> 3/3 nodos de cómputo"
+          colmena apply --on @client
 
-          echo "==> 3/3 nodos de cómputo, de a uno y drenados"
-          rev="''${tag##*-}"
-          actor="sisar-deploy ($(id -un))"
-          running() {
-            q -v n="$1" <<< "SELECT count(*) FROM tasks WHERE state = 'running' AND claimed_by = :'n'"
-          }
-          set_mode() { # nodo, modo nuevo, modo anterior
-            q -v n="$1" -v to="$2" -v from="$3" -v actor="$actor" -v tag="$tag" <<'SQL'
-          BEGIN;
-          UPDATE nodes SET mode = :'to', mode_reason = 'sisar-deploy ' || :'tag', mode_by = :'actor'
-           WHERE node_id = :'n';
+          # Reinicio por la base de cada nodo que no está en $rev y no tiene ya
+          # un pedido pendiente, con su fila de auditoría como la de sisar-tui.
+          # El que ya está en $rev (arrancó después del apply) no lo necesita.
+          echo "==> pidiendo el reinicio de los schedulers en otro commit"
+          q -v rev="$rev" -v actor="sisar-deploy ($(id -un))" -v tag="$tag" <<'SQL'
+          WITH asked AS (
+            UPDATE nodes SET restart_requested_at = now(), restart_requested_by = :'actor'
+             WHERE rev IS DISTINCT FROM :'rev' AND restart_requested_at IS NULL
+            RETURNING node_id
+          )
           INSERT INTO admin_actions (actor, command, target, reason, effect, outcome)
-          VALUES (:'actor', CASE WHEN :'to' = 'draining' THEN 'drain' ELSE 'undrain' END, :'n',
-                  'sisar-deploy ' || :'tag',
-                  jsonb_build_object('action', 'mode', 'node', :'n', 'from', :'from', 'to', :'to'), 'ok');
-          COMMIT;
+          SELECT :'actor', 'restart', node_id, 'sisar-deploy ' || :'tag',
+                 jsonb_build_object('action', 'restart', 'node', node_id), 'ok'
+            FROM asked;
           SQL
-          }
 
-          # Los que tienen menos tareas corriendo, primero.
-          mapfile -t order < <(q -c "
-            SELECT n.node_id FROM nodes n
-            ORDER BY (SELECT count(*) FROM tasks t WHERE t.state = 'running' AND t.claimed_by = n.node_id),
-                     n.node_id")
-
-          current="" prev=""
-          restore() {
-            if [ -n "$current" ] && [ "$prev" != draining ]; then
-              echo "sisar-deploy: interrumpido; $current vuelve a $prev" >&2
-              set_mode "$current" "$prev" draining || true
+          q -v rev="$rev" <<'SQL' | while IFS='|' read -r node node_rev busy; do
+          SELECT n.node_id, coalesce(n.rev, '?'),
+                 (SELECT count(*) FROM tasks t WHERE t.state = 'running' AND t.claimed_by = n.node_id)
+            FROM nodes n ORDER BY n.node_id;
+          SQL
+            if [ "$node_rev" = "$rev" ]; then
+              echo "    $node: en $rev"
+            elif [ "$busy" = 0 ]; then
+              echo "    $node: en $node_rev, se reinicia en el próximo poll"
+            else
+              echo "    $node: en $node_rev, termina sus $busy tarea(s) y se reinicia (no toma nuevas)"
             fi
-          }
-          trap restore EXIT
-
-          for node in "''${order[@]}"; do
-            prev="$(q -v n="$node" <<< "SELECT mode FROM nodes WHERE node_id = :'n'")"
-            current="$node"
-            [ "$prev" = draining ] || set_mode "$node" draining "$prev"
-            echo "--> $node: drenando (estaba $prev)"
-
-            # Dos lecturas en 0 separadas por un poll: una tarea reclamada
-            # justo antes del cambio de modo aparece como running después.
-            zeros=0 last=""
-            while [ "$zeros" -lt 2 ]; do
-              n="$(running "$node")"
-              if [ "$n" = 0 ]; then
-                zeros=$((zeros + 1))
-              else
-                zeros=0
-                [ "$n" = "$last" ] || echo "    $node: $n tarea(s) corriendo, esperando ($(date +%H:%M))"
-              fi
-              last="$n"
-              sleep 30
-            done
-
-            echo "--> $node: colmena apply"
-            colmena apply --on "$node"
-
-            deadline=$((SECONDS + 3600))
-            until [ "$(q -v n="$node" <<< "SELECT rev FROM nodes WHERE node_id = :'n'")" = "$rev" ]; do
-              [ "$SECONDS" -lt "$deadline" ] || {
-                echo "sisar-deploy: $node no se registró con $rev en 1 h; queda drenado" >&2
-                current=""
-                exit 1
-              }
-              sleep 15
-            done
-
-            [ "$prev" = draining ] || set_mode "$node" "$prev" draining
-            current=""
-            echo "--> $node: en $rev, de vuelta a $prev"
           done
         '';
       };
