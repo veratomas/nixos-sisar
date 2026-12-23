@@ -161,12 +161,12 @@
       filter_coherence = { cpu_cores = 1; ram_gb = 9.0; };
     };
     mintpy_overrides = { };
-    # Sólo MiaplPy; el resto sigue en los tiers. unwrap_ifgram corre snaphu
-    # por tiles: con el fork 21d721e usa min(tiles, cpu_cores) procesos por
-    # interferograma, unos 300-500 MB cada uno. Con 1 CPU haría 29 × 18 tiles
-    # de a uno (job b5f937e3), muchas horas.
+    # Sólo MiaplPy; el resto sigue en los tiers. MiaplPy procesa sólo la zona
+    # (20 km ≈ 11 Mpx): snaphu desenrolla cada interferograma en un tile y
+    # corren 8 a la vez (fork 05f56e4), ~1 GB cada uno según una estimación
+    # sin medir. Si no alcanza, el OOM reintenta con más RAM.
     miaplpy_overrides = {
-      unwrap_ifgram = { cpu_cores = 8; ram_gb = 8.0; };
+      unwrap_ifgram = { cpu_cores = 8; ram_gb = 12.0; };
     };
   };
 }

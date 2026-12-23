@@ -81,11 +81,11 @@
     },
     "nixpkgs-unstable": {
       "locked": {
-        "lastModified": 1793726008,
-        "narHash": "sha256-jQp1wKvbwWdLBASTXkSi/VYmDJ5AbBi1WvcMt9HWJC8=",
+        "lastModified": 1797460341,
+        "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "1d060086d60cb76a40cf37109f979d88a5bd6396",
+        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
         "type": "github"
       },
       "original": {
@@ -176,11 +176,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1797880305,
-        "narHash": "sha256-XoGIrol6jS/hXNCoPwcBN/EzTqbcYXE2BdMU2XryTD4=",
+        "lastModified": 1797984047,
+        "narHash": "sha256-zc9Ckri6XSYvRVV75lb+0o9Y/e/xGoK2IuhUmPVJNXQ=",
         "ref": "0.5.1",
-        "rev": "a26b8ec2616c1fdef24f6dce44251a9cbd561471",
-        "revCount": 285,
+        "rev": "3efa60bb09f61d6fd017f8e729f3846b021301bc",
+        "revCount": 286,
         "type": "git",
         "url": "ssh://git@github.com/veratomas/sisar"
       },
