@@ -123,4 +123,46 @@ in
     inherit (cluster) registry;
     puller.enable = true;
   };
+
+  # Cuánto consume y tarda cada etapa de MiaplPy, de todos los jobs, sin
+  # lanzar nada a mano: lee los cgroups de los contenedores de este nodo cada
+  # 5 s y guarda en /srv/sisar/mediciones/<job>/ (resumen.txt incluido). No
+  # toca el scheduler. Ver tools/medir-etapas.sh en el repo de SISAR.
+  #
+  # Sin RequiresMountsFor, a diferencia del scheduler: si /srv/sisar no
+  # responde al arrancar, el script falla y Restart lo reintenta solo, sin
+  # quedar abortado por dependencias.
+  systemd.services.sisar-mediciones = {
+    description = "Consumo y tiempos de cada etapa MiaplPy de este nodo";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "docker.service" ];
+    path = with pkgs; [
+      bash
+      coreutils
+      gawk
+      gnused
+      gnugrep
+      util-linux
+      nettools
+      docker
+    ];
+    environment = {
+      NODOS = config.networking.hostName;
+      DATOS = "${cluster.centralRoot}/mediciones";
+    };
+    unitConfig.StartLimitIntervalSec = 0;
+    serviceConfig = {
+      ExecStart = "${pkgs.bash}/bin/bash ${inputs.sisar}/tools/medir-etapas.sh medir todos 5";
+      User = "sisar";
+      Group = "sisar";
+      SupplementaryGroups = [
+        "docker"
+        "sisar-data"
+      ];
+      UMask = "0002";
+      Restart = "always";
+      RestartSec = 30;
+      Nice = 10;
+    };
+  };
 }
