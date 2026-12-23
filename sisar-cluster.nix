@@ -162,11 +162,11 @@
     };
     mintpy_overrides = { };
     # Sólo MiaplPy; el resto sigue en los tiers. MiaplPy procesa sólo la zona
-    # (20 km ≈ 11 Mpx): snaphu desenrolla cada interferograma en un tile y
-    # corren 8 a la vez (fork 05f56e4), ~1 GB cada uno según una estimación
-    # sin medir. Si no alcanza, el OOM reintenta con más RAM.
+    # (20 km ≈ 11 Mpx): snaphu desenrolla cada interferograma en un tile, uno
+    # por CPU reservada. Medido en b5f937e3 (2026-12-23): 4,03 GB por snaphu
+    # (~370 B/px), así que 3 a la vez ≈ 12 GB en un nodo de 16.
     miaplpy_overrides = {
-      unwrap_ifgram = { cpu_cores = 8; ram_gb = 12.0; };
+      unwrap_ifgram = { cpu_cores = 3; ram_gb = 14.0; };
     };
   };
 }
