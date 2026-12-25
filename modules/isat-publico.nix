@@ -25,7 +25,12 @@
 #     sólo llega loopback.
 #
 # `/interno/…` (la ruta del bot) tampoco se pasa: nginx sólo reenvía /api/.
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   puerto = 8008;
 
@@ -40,18 +45,26 @@ let
     add_header Strict-Transport-Security $isat_hsts always;
   '';
 
-  # Las páginas, hojas de estilo y scripts se revalidan siempre (con ETag
-  # responde 304 si no cambiaron). Sin esto nginx no manda Cache-Control y el
-  # navegador reutiliza su copia un buen rato: tras cada despliegue los
+  # Las páginas se revalidan siempre. Sin esto nginx no manda Cache-Control y
+  # el navegador reutiliza su copia un buen rato: tras cada despliegue los
   # usuarios veían la página vieja. Va sólo en «/»: la API trae el suyo
   # (los tiles se cachean) y no hay que pisárselo.
+  #
+  # Lo que las páginas cargan (scripts, hojas de estilo, tipografías, fotos)
+  # lleva en la dirección una huella de su contenido (?v=…, la pone
+  # versionar-frontend.sh) y el navegador lo guarda un año: si el archivo
+  # cambia, cambia la dirección. $isat_cache sale de la lista exacta de
+  # archivo + huella de esta versión (`listaCache`); a cualquier otra
+  # cosa le toca «no-cache», así que una huella vieja nunca deja guardado un
+  # archivo que no es el suyo. Además, Cloudflare también los guarda: salen de
+  # su nodo más cercano a la persona y no de acá.
   #
   # Sin ETag ni If-Modified-Since: la página sale del store, donde todos los
   # archivos tienen la misma fecha (1970). nginx arma el ETag con fecha+tamaño,
   # así que un archivo que cambia sin cambiar de tamaño daría el mismo ETag y
   # el navegador se quedaría con el viejo (304). Se baja entero cada vez.
   revalidar = ''
-    add_header Cache-Control "no-cache" always;
+    add_header Cache-Control $isat_cache always;
     etag off;
     if_modified_since off;
   '';
@@ -74,13 +87,38 @@ let
   uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
   # La misma página que el sitio de adentro: la empaquetada (modules/isat.nix).
   webRoot = config.services.isat.frontend;
+  # La lista de lo que el navegador puede guardar (data/cache-nginx.map, la arma
+  # versionar-frontend.sh), con las claves escritas sin comillas ni espacios:
+  # «"/css/base.css 4d4b983807"» pasa a «/css/base.css//4d4b983807». gixy, el
+  # revisor con el que NixOS arma nginx.conf, lee cada archivo incluido como si
+  # fuera una lista de directivas y no acepta que una línea empiece con comillas.
+  # Con «//» no hay confusión posible: nginx junta las barras repetidas en $uri.
+  # Lo que no tenga exactamente esa forma se saltea (queda en «no-cache»), y si la
+  # página no trae la lista, sale vacía y todo queda como antes.
+  listaCache = pkgs.runCommand "isat-cache-nginx.conf" { } ''
+    : > $out
+    if [ -f ${webRoot}/data/cache-nginx.map ]; then
+      sed -nE 's|^"(/[A-Za-z0-9._/+-]+) ([0-9a-f]+)" ("[^"]*";)$|\1//\2 \3|p' \
+        ${webRoot}/data/cache-nginx.map > $out
+    fi
+  '';
 in
 {
   services.nginx = {
     # No anunciar la versión de nginx en cada respuesta.
     serverTokens = lib.mkDefault false;
 
+    # Las claves de la lista de abajo (ruta + huella) no entran en los 64 bytes
+    # de fábrica.
+    mapHashBucketSize = 128;
+
     appendHttpConfig = ''
+      # Qué puede guardar el navegador: ver `revalidar`.
+      map "$uri//$arg_v" $isat_cache {
+        default "no-cache";
+        include ${listaCache};
+      }
+
       # Sólo los POST cuentan para el freno de ingreso: mientras espera la
       # confirmación en Telegram, la página consulta GET /api/auth/telegram/status
       # cada pocos segundos, y eso no tiene que gastar intentos. Clave vacía =
@@ -155,8 +193,8 @@ in
       # La administración, también desde afuera (ISAT 0006, 2026-12-11). Los
       # permisos los controla ISAT en cada pedido; lo grave (dar o quitar
       # admin, dar developer, bloquear) además se confirma con un botón en el
-      # bot desde el Telegram de quien lo pidió, y cada admin recibe por el
-      # bot quién entró con rango admin o developer y cada cambio de rango.
+      # bot desde el Telegram de quien lo pidió, y los admins reciben por el
+      # bot cada cambio de rango. De un ingreso se entera sólo quien entró.
       # Encima, Cloudflare Access (configurado en Cloudflare, no acá) pide un
       # login propio antes de /api/admin, /panel y /configuracion.html.
       # Un tope propio, más estricto que el de la API: el panel hace pocos
