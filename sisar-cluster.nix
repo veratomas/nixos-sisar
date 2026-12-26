@@ -161,12 +161,17 @@
       filter_coherence = { cpu_cores = 1; ram_gb = 9.0; };
     };
     mintpy_overrides = { };
-    # Sólo MiaplPy; el resto sigue en los tiers. MiaplPy procesa sólo la zona
-    # (20 km ≈ 11 Mpx): snaphu desenrolla cada interferograma en un tile, uno
-    # por CPU reservada. Medido en b5f937e3 (2026-12-23): 4,03 GB por snaphu
-    # (~370 B/px), así que 3 a la vez ≈ 12 GB en un nodo de 16.
+    # Sólo MiaplPy; el resto sigue en los tiers. phase_linking y unwrap_ifgram
+    # corren en dos mitades, en dos nodos: el valor es de UNA mitad, y deja
+    # lugar para otros jobs. Medido en 7ada6399 y eb30d358 (20 km): 0,15 GB por
+    # proceso de phase_linking y 4,4 GB por snaphu, uno por CPU reservada. A las
+    # otras tres, 3 GB no siempre les alcanzaban y se repetían.
     miaplpy_overrides = {
-      unwrap_ifgram = { cpu_cores = 3; ram_gb = 14.0; };
+      load_data = { cpu_cores = 1; ram_gb = 5.0; };
+      phase_linking = { cpu_cores = 4; ram_gb = 3.0; };
+      unwrap_ifgram = { cpu_cores = 2; ram_gb = 10.0; };
+      ifgram_correction = { cpu_cores = 1; ram_gb = 5.0; };
+      timeseries_correction = { cpu_cores = 1; ram_gb = 5.0; };
     };
   };
 }
