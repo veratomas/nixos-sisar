@@ -19,6 +19,7 @@
     ./docker.nix
     ./postgresql-client.nix
     ./tailscale.nix
+    ./sisar-sauron.nix
   ];
 
 }

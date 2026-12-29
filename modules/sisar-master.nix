@@ -31,6 +31,9 @@ in
     userTiers = lib.mkDefault cluster.userTiers;
   };
 
+  # SAURON mide el disco central, que es el que leen y escriben los nodos.
+  services.sisar.sauron.dataPath = cluster.centralRoot;
+
   # La consola de administración. Los hosts y sus unidades salen de nodes.nix
   # y de sisar-cluster.nix, los mismos que usa la regla de polkit
   # (sisar-admins.nix): lo que la consola ofrece reiniciar es lo que polkit

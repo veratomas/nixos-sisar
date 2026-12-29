@@ -22,7 +22,7 @@
     #
     # El ref es explícito para que un cambio de rama por defecto en GitHub no
     # mueva lo que despliega esta configuración.
-    sisar.url = "git+ssh://git@github.com/veratomas/sisar?ref=0.5.1";
+    sisar.url = "git+ssh://git@github.com/veratomas/sisar?ref=0.5.2";
 
     # ISAT (página + servidor), desde GitHub como sisar y por el mismo motivo:
     # quien despliega necesita acceso de lectura al repo con su clave, y nada

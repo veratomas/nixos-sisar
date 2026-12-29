@@ -52,6 +52,8 @@ in
     # acá las sirve la API. Es lo que sobrevive cuando el directorio de trabajo
     # del nodo se recupera (ver docs/sessions/session2/plan-node-local-jobs.md).
     "d /srv/sisar/results 2775 sisar sisar-data -"
+    # sauron/ es la salud de los equipos, un Zarr por mes. Nada la borra.
+    "d /srv/sisar/sauron  2775 sisar sisar-data -"
   ];
 
   systemd.services.nfs-server = {
