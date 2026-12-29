@@ -123,8 +123,9 @@
   # acá se define cuánto cuesta cada tier, y los overrides por etapa escapan del
   # tier para una sola.
   #
-  # Ojo con la relación contra resources.ramGb de los nodos: con medium en
-  # 12 GB y nodos de 16 GB entra UNA tarea medium por nodo.
+  # `ram_gb` es lo que cuesta UN núcleo: cada nodo le da a la etapa tantos
+  # núcleos como pague su RAM libre (3 GB en 16 GB: 5), hasta los que tenga
+  # libres. `cpu_cores` se ignora.
   workflows = {
     tiers = {
       light = {
@@ -162,14 +163,14 @@
     };
     mintpy_overrides = { };
     # Sólo MiaplPy; el resto sigue en los tiers. phase_linking y unwrap_ifgram
-    # corren en dos mitades, en dos nodos: el valor es de UNA mitad, y deja
-    # lugar para otros jobs. Medido en 7ada6399 y eb30d358 (20 km): 0,15 GB por
-    # proceso de phase_linking y 4,4 GB por snaphu, uno por CPU reservada. A las
-    # otras tres, 3 GB no siempre les alcanzaban y se repetían.
+    # se reparten en una tarea por parche y por par, en los nodos que tengan
+    # lugar. Medido en tres jobs de 20 km: 0,15 GB por proceso de phase_linking
+    # y de 3,4 a 4,4 GB por snaphu. A las otras tres, 3 GB no siempre les
+    # alcanzaban y se repetían.
     miaplpy_overrides = {
       load_data = { cpu_cores = 1; ram_gb = 5.0; };
-      phase_linking = { cpu_cores = 4; ram_gb = 3.0; };
-      unwrap_ifgram = { cpu_cores = 2; ram_gb = 10.0; };
+      phase_linking = { cpu_cores = 1; ram_gb = 1.0; };
+      unwrap_ifgram = { cpu_cores = 1; ram_gb = 5.0; };
       ifgram_correction = { cpu_cores = 1; ram_gb = 5.0; };
       timeseries_correction = { cpu_cores = 1; ram_gb = 5.0; };
     };
