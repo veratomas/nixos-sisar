@@ -4,10 +4,11 @@
 #
 #   https://sisar.com.ar          -> 127.0.0.1:8008  (ISAT público, isat-publico.nix)
 #   https://miniapp.sisar.com.ar  -> 127.0.0.1:8888  (mini app del bot, nginx.nix)
+#   https://health.sisar.com.ar   -> 127.0.0.1:8009  (salud del cluster, salud-publica.nix)
 #
 # cloudflared abre conexiones SALIENTES a Cloudflare (7844, QUIC o HTTP/2; ya
 # se verificó que la red las deja pasar) y Cloudflare le manda las visitas por
-# ahí. sisar-server no escucha nada hacia afuera: los dos sitios están sólo en
+# ahí. sisar-server no escucha nada hacia afuera: los tres sitios están sólo en
 # loopback. El TLS lo pone Cloudflare (Full SSL no hace falta: el túnel ya va
 # cifrado).
 #
@@ -24,6 +25,7 @@
 #      cloudflared tunnel create sisar        # imprime el UUID y crea ~/.cloudflared/<UUID>.json
 #      cloudflared tunnel route dns sisar sisar.com.ar
 #      cloudflared tunnel route dns sisar miniapp.sisar.com.ar
+#      cloudflared tunnel route dns sisar health.sisar.com.ar
 # 2. Las credenciales a /etc/sisar, sólo root (no van al store):
 #      sudo install -D -m 0400 -o root -g root ~/.cloudflared/<UUID>.json \
 #        /etc/sisar/cloudflared/<UUID>.json
@@ -58,6 +60,7 @@ in
       ingress = {
         ${domain} = "http://127.0.0.1:8008";
         "miniapp.${domain}" = "http://127.0.0.1:8888";
+        "health.${domain}" = "http://127.0.0.1:8009";
       };
       # Cualquier otro nombre que apunte al túnel: 404, nunca el sitio interno.
       default = "http_status:404";
