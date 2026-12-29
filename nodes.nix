@@ -21,7 +21,7 @@
     sisar1 = "192.168.0.242";
     sisar2 = "192.168.0.243";
     sisar3 = "192.168.0.244";
-    sisar4 = "192.168.0.245";
+ #   sisar4 = "192.168.0.245";
   };
 
   # Las claves de host (ssh-keyscan -t ed25519 <host>), para el known_hosts de
@@ -33,6 +33,6 @@
     sisar1 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEp4USM7R4zauPkZMkYcfE6f493EAV9lwlF09yo+o7yG";
     sisar2 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJi6F8XRuCDC8hnvhrVNl2i6u7Y8KeEr76ymC7Q/M5yx";
     sisar3 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINHLygedLKeJPv5XtdYdYTj/8rFVlZXrDY0S7dprAG6e";
-    sisar4 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILVSSCHQO2MRI9DEaH25wR33FVkU7CvoWOnHRtnZpPPb";
+ #   sisar4 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILVSSCHQO2MRI9DEaH25wR33FVkU7CvoWOnHRtnZpPPb";
   };
 }
