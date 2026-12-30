@@ -12,6 +12,15 @@ in
   inherit domain;
   cloudflareTunnel = "7bdb2048-9b2d-4b18-b595-c19a88248131";
 
+  # Cloudflare Access: el ingreso por mail delante de dashboard, health, sauron
+  # y console (modules/dashboard.nix). `audDashboard` es el «Application
+  # Audience (AUD) Tag» de esa aplicación; no es secreto. Con null esas cuatro
+  # páginas no se publican: el túnel contesta 404.
+  access = {
+    team = "floral-lab-ae3b";
+    audDashboard = "4e26e2d312faf9371b1a5c6fc9f1498f6c7762c5ff63ad8133a3d02ce2e92b5e";
+  };
+
   # Los links que se mandan a los usuarios: los KMZ que arma la API (la ruta la
   # sirve isat-publico.nix) y los del visualizador que arma ISAT.
   kmzBaseUrl = "https://${domain}/kmz";
