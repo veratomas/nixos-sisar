@@ -19,15 +19,12 @@
 }:
 let
   inherit (import ../site.nix) domain;
-  carpeta = "sisar-salud";
   inherit (config.services.sisar) sauron tui;
   puertoWeb = 8090;
+  puertoSalud = 8091;
 
-  # `script`: de dónde puede salir el JavaScript. Las páginas de sisar-tui lo
-  # traen en archivos; la de salud lo lleva adentro.
-  sitio =
-    script: resto:
-    {
+  pagina = nombre: {
+    "${nombre}.${domain}" = {
       listen = [
         {
           addr = "127.0.0.1";
@@ -40,20 +37,16 @@ let
         add_header Cache-Control "no-store" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header Referrer-Policy "no-referrer" always;
-        add_header Content-Security-Policy "default-src 'none'; script-src ${script}; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+        add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
       '';
-    }
-    // resto;
-  pagina = nombre: {
-    "${nombre}.${domain}" = sitio "'self'" {
       locations."/".proxyPass = "http://127.0.0.1:${toString puertoWeb}/${nombre}/";
     };
   };
 in
 {
-  # ── Console, sauron y la entrada ───────────────────────────────────────────
+  # ── Las páginas ────────────────────────────────────────────────────────────
   systemd.services.sisar-web = {
-    description = "Páginas de sisar-tui, sólo lectura (dashboard, sauron, console)";
+    description = "Páginas de sisar-tui, sólo lectura (dashboard, health, sauron, console)";
     wantedBy = [ "multi-user.target" ];
     # du, el journal, systemctl show y ssh a los nodos: lo mismo que la consola.
     path = [
@@ -76,45 +69,34 @@ in
     };
   };
 
-  # ── Salud ──────────────────────────────────────────────────────────────────
-  # Cada minuto `sisar-sauron panel` lee los Zarr de /srv/sisar/sauron y escribe
-  # una página con los datos adentro; nginx sirve sólo ese archivo.
-  systemd.services.sisar-salud-panel = {
-    description = "Página de salud del cluster (health.sisar.com.ar)";
+  # ── Datos de salud ─────────────────────────────────────────────────────────
+  # Lee los Zarr de /srv/sisar/sauron y le da a la página de health sólo el
+  # tramo que tiene a la vista. En la caché quedan los tramos ya terminados: se
+  # puede borrar, se rehacen.
+  systemd.services.sisar-salud-web = {
+    description = "Datos de salud del cluster para health.sisar.com.ar";
+    wantedBy = [ "multi-user.target" ];
     serviceConfig = {
-      Type = "oneshot";
-      ExecStart = "${lib.getExe sauron.package} --raiz ${sauron.centralRoot} panel /run/${carpeta}/index.html";
+      ExecStart = "${lib.getExe sauron.package} --raiz ${sauron.centralRoot} web --puerto ${toString puertoSalud} --cache /var/cache/sisar-salud";
       User = "sisar";
       Group = "sisar";
       SupplementaryGroups = [ "sisar-data" ];
-      RuntimeDirectory = carpeta;
-      # Sin esto systemd borra la carpeta al terminar cada corrida.
-      RuntimeDirectoryPreserve = true;
-      UMask = "0022";
-      Nice = 10;
-      TimeoutStartSec = 50;
+      CacheDirectory = "sisar-salud";
+      Restart = "always";
+      RestartSec = 5;
+      Nice = 5;
       NoNewPrivileges = true;
+      PrivateTmp = true;
+      ProtectHome = true;
       ProtectSystem = "strict";
-    };
-  };
-
-  systemd.timers.sisar-salud-panel = {
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      OnCalendar = "minutely";
-      AccuracySec = "5s";
     };
   };
 
   services.nginx.virtualHosts = lib.mkMerge [
     (pagina "dashboard")
+    (pagina "health")
     (pagina "sauron")
     (pagina "console")
-    {
-      "health.${domain}" = sitio "'unsafe-inline'" {
-        root = "/run/${carpeta}";
-        locations."/".index = "index.html";
-      };
-    }
+    { "health.${domain}".locations."/api/".proxyPass = "http://127.0.0.1:${toString puertoSalud}/api/"; }
   ];
 }
